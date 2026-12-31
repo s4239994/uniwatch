@@ -83,20 +83,66 @@ function rowToCourse(r: Record<string, unknown>): Course {
     retryAt: r.retry_at as string | null,
     flagged: r.flagged as boolean,
     similar: (r.similar as string[] | null) ?? undefined,
+    readBy: (r.read_by as Course["readBy"]) ?? undefined,
   };
 }
 
-export async function loadCourses(): Promise<Course[]> {
+/** Static mode only: the seed file. Live mode never loads every course. */
+const staticCourses = () => getJson<Course[]>("courses.json");
+
+export async function loadCoursesByIds(ids: string[]): Promise<Course[]> {
+  const want = [...new Set(ids.filter(Boolean))];
+  if (!want.length) return [];
   if (supabase) {
-    const { data, error } = await supabase.from("courses_public").select("*");
-    if (error) throw error;
-    return (data ?? []).map(rowToCourse);
+    const out: Course[] = [];
+    for (let i = 0; i < want.length; i += 100) {
+      const { data, error } = await supabase.from("courses_public").select("*").in("id", want.slice(i, i + 100));
+      if (error) throw error;
+      out.push(...(data ?? []).map(rowToCourse));
+    }
+    return out;
   }
-  return getJson<Course[]>("courses.json");
+  return (await staticCourses()).filter((c) => want.includes(c.id));
 }
 
 export async function loadCourse(id: string): Promise<Course | null> {
-  return (await loadCourses()).find((c) => c.id === id) ?? null;
+  return (await loadCoursesByIds([id]))[0] ?? null;
+}
+
+export async function loadCoursesForUni(universityId: string): Promise<Course[]> {
+  if (supabase) {
+    const { data, error } = await supabase.from("courses_public").select("*").eq("university_id", universityId).order("facts->>title").limit(1000);
+    if (error) throw error;
+    return (data ?? []).map(rowToCourse);
+  }
+  return (await staticCourses()).filter((c) => c.universityId === universityId);
+}
+
+/** University ids that have course details, for search badges. */
+export async function loadUniIdsWithCourses(): Promise<Set<string>> {
+  if (supabase) {
+    const ids = new Set<string>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("universities_with_courses").select("university_id").range(from, from + 999);
+      if (error) throw error;
+      (data ?? []).forEach((r) => ids.add(r.university_id as string));
+      if ((data ?? []).length < 1000) return ids;
+    }
+  }
+  return new Set((await staticCourses()).map((c) => c.universityId));
+}
+
+export interface Coverage {
+  universities_checked: number;
+  universities_with_courses: number;
+  courses: number;
+  pending: number;
+  rejected: number;
+}
+export async function loadCoverage(): Promise<Coverage | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("coverage");
+  return error ? null : (data as Coverage);
 }
 
 /**
@@ -113,15 +159,17 @@ export async function courseOpened(id: string, stale: boolean): Promise<"queued"
 // ---------- Admin ----------
 export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
   if (supabase) {
-    const [courses, reviews, history, logs, alerts, settings] = await Promise.all([
-      loadCourses(),
+    const [failing, reviews, history, logs, alerts, settings] = await Promise.all([
+      supabase.from("courses_public").select("*").or("status.eq.unverified,flagged.eq.true").limit(500),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("history").select("*").order("at", { ascending: false }).limit(300),
       supabase.from("check_logs").select("*").gte("at", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString()),
       supabase.from("alerts").select("*").order("at", { ascending: false }).limit(50),
       supabase.from("settings").select("*").eq("key", "monthly_limit_usd").maybeSingle(),
     ]);
-    for (const r of [reviews, history, logs, alerts]) if (r.error) throw r.error;
+    for (const r of [failing, reviews, history, logs, alerts]) if (r.error) throw r.error;
+    const referenced = [...(reviews.data ?? []).map((r) => r.course_id), ...(history.data ?? []).map((h) => h.course_id), ...(logs.data ?? []).slice(-60).map((l) => l.course_id)];
+    const courses = [...(failing.data ?? []).map(rowToCourse), ...(await loadCoursesByIds(referenced))];
     return {
       label: "Live data",
       courses,

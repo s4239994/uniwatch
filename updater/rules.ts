@@ -32,8 +32,13 @@ export function sameMeaning(field: FactField, a: string, b: string): boolean {
       if (!x.length || !y.length) return similarity(a, b) >= 0.8;
       return x.sort().join() === y.sort().join() && years(a) === years(b);
     }
-    case "entryScore":
-      return scoreNumbers(a).sort().join() === scoreNumbers(b).sort().join();
+    case "entryScore": {
+      const [x, y] = [scoreNumbers(a), scoreNumbers(b)];
+      // Grade-based scores (A-levels "A*AA", IB letters) have no numbers: compare the grades exactly.
+      const grades = (s: string) => (s.match(/\b[A-E]\*?(?:[A-E]\*?)+\b|\b[A-E]\*\b/g) ?? []).join(",");
+      if (!x.length && !y.length) return grades(a) === grades(b) && grades(a) !== "" ? true : a.replace(/\s+/g, "").toLowerCase() === b.replace(/\s+/g, "").toLowerCase();
+      return x.sort().join() === y.sort().join() && grades(a) === grades(b);
+    }
     case "deadlines": {
       const [x, y] = [parseDates(a), parseDates(b)];
       if (!x.length || !y.length) return similarity(a, b) >= 0.8;
@@ -66,11 +71,23 @@ export function readsAgree(first: FieldChange[], second: FieldChange[], loose = 
 
 // ---------- "Is this change reasonable?" ----------
 
-/** All money amounts in a string, e.g. "AU$45,120 (2027 annual)" -> [45120]. */
+const CURRENCY = String.raw`(?:[A-Z]{2,3}\s?\$|R\$|[$£€¥₹₩₦₱₺₽฿₫]|(?:USD|AUD|NZD|CAD|GBP|EUR|INR|JPY|CNY|SGD|MYR|HKD|CHF|SEK|NOK|DKK|ZAR|NGN|KES|PKR|BDT|BRL|MXN|PHP|IDR|THB|KRW|TRY|AED|SAR|EGP|RM|Rs\.?|Rp)\s?)`;
+// Indian lakh (2,50,000), grouped thousands (45,120 / 1.500,00 / 24 000), or plain (1500.50).
+const AMOUNT = String.raw`(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:[.,\s ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
+const MONEY_RE = new RegExp(`${CURRENCY}\\s?${AMOUNT}|${AMOUNT}\\s?${CURRENCY}`, "g");
+
+/** "45,120" / "1.500,00" / "24 000" / "2,50,000" / "1500.50" -> number */
+export function parseAmount(raw: string): number {
+  // A final separator followed by 1-2 digits is the decimal part; every other separator groups digits.
+  const m = raw.match(/^(.*?)[.,](\d{1,2})$/);
+  const whole = m ? m[1] : raw;
+  const dec = m ? m[2] : "";
+  return Number(whole.replace(/[.,\s ]/g, "") + (dec ? "." + dec : ""));
+}
+
+/** All money amounts in a string in any common currency, e.g. "AU$45,120 (2027 annual)" -> [45120]. */
 export function moneyAmounts(s: string): number[] {
-  return [...s.matchAll(/(?:[A-Z]{2,3})?\$\s?([\d,]+(?:\.\d+)?)/g)]
-    .map((m) => Number(m[1].replace(/,/g, "")))
-    .filter((n) => n >= 100);
+  return [...s.matchAll(MONEY_RE)].map((m) => parseAmount(m[1] ?? m[2])).filter((n) => n >= 100);
 }
 
 /** Entry scores such as "ATAR 75.10", "SELECTION RANK 85", "NCEA 165". */

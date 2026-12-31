@@ -1,0 +1,33 @@
+name: Discover courses
+# Daily: visit the next universities on the list (biggest first) and queue their
+# degree pages. The hourly updater imports them. Off until UPDATER_ENABLED is "true".
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+    inputs:
+      per_run:
+        description: Universities to visit
+        default: "300"
+permissions:
+  contents: read
+concurrency:
+  group: discover
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: vars.UPDATER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/discover.ts
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISCOVER_PER_RUN: ${{ inputs.per_run || '300' }}

@@ -20,6 +20,7 @@ const toCourse = (r: any): Course => ({
   retryAt: r.retry_at,
   flagged: r.flagged,
   similar: r.similar ?? undefined,
+  readBy: r.read_by ?? undefined,
 });
 export const fromCourse = (c: Course) => ({
   id: c.id,
@@ -38,6 +39,7 @@ export const fromCourse = (c: Course) => ({
   retry_at: c.retryAt,
   flagged: c.flagged,
   similar: c.similar ?? null,
+  read_by: c.readBy ?? null,
 });
 const toHistory = (r: any): HistoryEntry => ({ id: r.id, courseId: r.course_id, field: r.field, oldValue: r.old_value, newValue: r.new_value, at: r.at, source: r.source, method: r.method, undoneBy: r.undone_by });
 const fromHistory = (h: HistoryEntry) => ({ id: h.id, course_id: h.courseId, field: h.field, old_value: h.oldValue, new_value: h.newValue, at: h.at, source: h.source, method: h.method, undone_by: h.undoneBy });

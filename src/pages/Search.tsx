@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadCountries, loadCourses, loadIndex, type IndexRow } from "../lib/data.ts";
+import { loadCountries, loadIndex, loadUniIdsWithCourses, type IndexRow } from "../lib/data.ts";
 import { nf } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 
@@ -18,8 +18,8 @@ export function Search({ q: q0, cc: cc0 }: { q: string; cc: string }) {
   useEffect(() => {
     loadIndex().then(setRows).catch((e) => setError(String(e.message ?? e)));
     loadCountries().then(setCountries).catch(() => {});
-    loadCourses()
-      .then((cs) => setWithCourses(new Set(cs.map((c) => c.universityId))))
+    loadUniIdsWithCourses()
+      .then(setWithCourses)
       .catch(() => {});
   }, []);
 

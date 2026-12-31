@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Footer, Nav } from "./components/Chrome.tsx";
 import { GridOverlay } from "./components/GridOverlay.tsx";
-import { loadCourses } from "./lib/data.ts";
-import { roadmapsWithChanges } from "./lib/roadmaps.ts";
+import { loadCoursesByIds } from "./lib/data.ts";
+import { getRoadmaps, roadmapsWithChanges } from "./lib/roadmaps.ts";
 import { href, useRoute } from "./lib/router.ts";
 import { Course } from "./pages/Course.tsx";
 import { Home } from "./pages/Home.tsx";
@@ -19,7 +19,7 @@ export function App() {
 
   // When a student comes back, tell them if a saved roadmap's course changed.
   useEffect(() => {
-    loadCourses()
+    loadCoursesByIds(getRoadmaps().map((r) => r.courseId))
       .then((cs) => setChanged(roadmapsWithChanges(cs).filter((r) => r.changes.length).length))
       .catch(() => {});
   }, [route.name]);

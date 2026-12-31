@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Course } from "../../updater/types.ts";
-import { loadCourses, loadUniversity, type University as Uni } from "../lib/data.ts";
+import { loadCoursesForUni, loadUniversity, type University as Uni } from "../lib/data.ts";
 import { nf } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 import { StatusTag } from "./Course.tsx";
@@ -10,8 +10,8 @@ export function University({ id }: { id: string }) {
   const [courses, setCourses] = useState<Course[]>([]);
   useEffect(() => {
     loadUniversity(id).then(setUni).catch(() => setUni(null));
-    loadCourses()
-      .then((cs) => setCourses(cs.filter((c) => c.universityId === id)))
+    loadCoursesForUni(id)
+      .then(setCourses)
       .catch(() => {});
   }, [id]);
 

@@ -96,3 +96,20 @@ describe("student roadmaps", () => {
     expect(diff[0]).toMatchObject({ before: "A$10,000", after: "A$10,400" });
   });
 });
+
+describe("money in any currency", () => {
+  it("reads amounts from many formats", () => {
+    const cases: [string, number[]][] = [
+      ["AU$45,120 (2027 annual)", [45120]],
+      ["NZ$8,072.40 – $10,766.40", [8072.4, 10766.4]],
+      ["£24,000 (2027)", [24000]],
+      ["€ 1.500,00 per semester", [1500]],
+      ["EUR 12 500 per year", [12500]],
+      ["₹ 2,50,000", [250000]],
+      ["R$ 3.200 por mês", [3200]],
+      ["18,000 € par an", [18000]],
+      ["Commonwealth Supported Places", []],
+    ];
+    for (const [s, want] of cases) expect(moneyAmounts(s)).toEqual(want);
+  });
+});

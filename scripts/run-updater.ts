@@ -10,11 +10,34 @@ import { checkCourse, type EngineDeps } from "../updater/engine.ts";
 import { estimateAiReadUsd, extractWithAi } from "../updater/extract/ai.ts";
 import { makeOpenCodeExtractor } from "../updater/extract/opencode.ts";
 import { PoliteFetcher } from "../updater/fetcher.ts";
+import { importCandidate } from "../updater/importer.ts";
 import { dueCourses } from "../updater/schedule.ts";
 import { SupabaseStore } from "../updater/supabaseStore.ts";
 import type { Alert } from "../updater/types.ts";
 
 const MAX_CHECKS_PER_RUN = Number(process.env.MAX_CHECKS_PER_RUN ?? 120);
+const IMPORT_PER_RUN = Number(process.env.IMPORT_PER_RUN ?? 80);
+const IMPORT_MINUTES = Number(process.env.IMPORT_MINUTES ?? 30);
+const SITES_AT_ONCE = 4; // also caps how many OpenCode reads run at the same time
+
+/** Runs one list per site, at most `n` sites at a time. */
+async function perSite<T>(items: T[], url: (t: T) => string, n: number, fn: (t: T) => Promise<boolean | void>) {
+  const bySite = new Map<string, T[]>();
+  for (const it of items) {
+    const h = new URL(url(it)).host;
+    if (!bySite.has(h)) bySite.set(h, []);
+    bySite.get(h)!.push(it);
+  }
+  const lists = [...bySite.values()];
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (next < lists.length) {
+        for (const it of lists[next++]) if ((await fn(it)) === false) return;
+      }
+    }),
+  );
+}
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
 const UPDATER_AI = process.env.UPDATER_AI ?? "opencode";
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
@@ -74,30 +97,49 @@ async function main() {
     notify,
   };
 
-  // Different universities are checked in parallel; pages on one site go one at a time.
-  const byHost = new Map<string, typeof due>();
-  for (const c of due) {
-    const h = new URL(c.url).host;
-    if (!byHost.has(h)) byHost.set(h, []);
-    byHost.get(h)!.push(c);
-  }
+  // Due checks: pages on one site one at a time, a few sites in parallel.
   const counts: Record<string, number> = {};
-  await Promise.all(
-    [...byHost.values()].map(async (list) => {
-      for (const c of list) {
-        try {
-          const log = await checkCourse(c.id, deps);
-          counts[log.outcome] = (counts[log.outcome] ?? 0) + 1;
-          console.log(`${log.outcome.padEnd(18)} ${c.id}  ${log.detail}`);
-          if (log.outcome === "skipped_budget") return;
-        } catch (e) {
-          console.error(`error ${c.id}`, e);
-        }
-        await db.from("recheck_requests").delete().eq("course_id", c.id);
-      }
-    }),
-  );
-  console.log("Summary:", counts);
+  let stopped = false;
+  await perSite(due, (c) => c.url, SITES_AT_ONCE, async (c) => {
+    if (stopped) return false;
+    try {
+      const log = await checkCourse(c.id, deps);
+      counts[log.outcome] = (counts[log.outcome] ?? 0) + 1;
+      console.log(`${log.outcome.padEnd(18)} ${c.id}  ${log.detail}`);
+      if (log.outcome === "skipped_budget") stopped = true;
+    } catch (e) {
+      console.error(`error ${c.id}`, e);
+    }
+    await db.from("recheck_requests").delete().eq("course_id", c.id);
+  });
+  console.log("Checks:", counts);
+
+  // Worldwide import: turn discovered pages into courses, a batch per hour.
+  const deadline = Date.now() + IMPORT_MINUTES * 60_000;
+  const { data: pending } = await db
+    .from("course_candidates")
+    .select("url, university_id, university_name, tries")
+    .eq("status", "pending")
+    .order("discovered_at")
+    .limit(IMPORT_PER_RUN);
+  const imported: Record<string, number> = {};
+  await perSite(pending ?? [], (p) => p.url, SITES_AT_ONCE, async (p) => {
+    if (Date.now() > deadline || stopped) return false;
+    const r = await importCandidate({ url: p.url, universityId: p.university_id, universityName: p.university_name }, fetcher, deps.ai);
+    const at = new Date().toISOString();
+    if (r.ok) {
+      await store.saveCourse(r.course);
+      await db.from("course_candidates").update({ status: "imported", reason: `read by ${r.method}`, updated_at: at }).eq("url", p.url);
+      imported.imported = (imported.imported ?? 0) + 1;
+      console.log(`imported  ${r.course.facts.title} · ${p.university_name}`);
+    } else {
+      const tries = p.tries + 1;
+      const status = r.retry && tries < 3 ? "pending" : r.retry ? "failed" : "rejected";
+      await db.from("course_candidates").update({ status, reason: r.reason, tries, updated_at: at }).eq("url", p.url);
+      imported[status] = (imported[status] ?? 0) + 1;
+    }
+  });
+  console.log("Import:", imported);
 
   // Monday morning (UTC): remind about the review page if anything is waiting.
   if (now.getUTCDay() === 1 && now.getUTCHours() === 0) {

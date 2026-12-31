@@ -75,6 +75,8 @@ export interface Course {
   /** True once a course has failed 3 retries in a row; shown on the admin page. */
   flagged: boolean;
   similar?: string[];
+  /** How the facts were read: site adapter, page's structured data, or AI. */
+  readBy?: "adapter" | "jsonld" | "ai";
 }
 
 export interface FieldChange {

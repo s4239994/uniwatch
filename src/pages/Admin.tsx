@@ -3,7 +3,7 @@ import { resolveReview, undoChange } from "../../updater/admin.ts";
 import { MemoryStore } from "../../updater/store.ts";
 import { FIELD_LABELS, type FactField } from "../../updater/types.ts";
 import { AsyncButton } from "../components/AsyncButton.tsx";
-import { loadAdminSnapshot, MODE, supabase, type AdminSnapshot } from "../lib/data.ts";
+import { loadAdminSnapshot, loadCoverage, MODE, supabase, type AdminSnapshot, type Coverage } from "../lib/data.ts";
 import { fmtDate, usd } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 
@@ -49,6 +49,7 @@ function useActions(snap: AdminSnapshot | null, setSnap: (s: AdminSnapshot) => v
 
 export function Admin() {
   const [snap, setSnap] = useState<AdminSnapshot | null>(null);
+  const [coverage, setCoverage] = useState<Coverage | null>(null);
   const [error, setError] = useState("");
   const [authed, setAuthed] = useState(MODE === "static");
   const actions = useActions(snap, setSnap);
@@ -61,7 +62,10 @@ export function Admin() {
     }
   }, []);
   useEffect(() => {
-    if (authed) loadAdminSnapshot().then(setSnap).catch((e) => setError(e.message ?? String(e)));
+    if (authed) {
+      loadAdminSnapshot().then(setSnap).catch((e) => setError(e.message ?? String(e)));
+      loadCoverage().then(setCoverage);
+    }
   }, [authed]);
 
   if (!authed) return <SignIn />;
@@ -104,6 +108,17 @@ export function Admin() {
           <dd className="t-label">{free ? "Free mode: automatic checks running, paid reads off" : stopped ? "Automatic checks stopped at the limit" : "Automatic checks running"}</dd>
         </div>
       </dl>
+
+      {coverage && (
+        <section className="span-all admin-sec" aria-labelledby="cv-h">
+          <h2 id="cv-h" className="t-title">Worldwide coverage</h2>
+          <p className="soft">
+            {coverage.universities_checked.toLocaleString("en")} universities visited · {coverage.universities_with_courses.toLocaleString("en")} with course
+            details · {coverage.courses.toLocaleString("en")} courses · {coverage.pending.toLocaleString("en")} pages waiting to be read ·{" "}
+            {coverage.rejected.toLocaleString("en")} pages rejected (not a degree page, or too few facts)
+          </p>
+        </section>
+      )}
 
       {snap.alerts.length > 0 && (
         <section className="span-all admin-sec" aria-labelledby="al-h">

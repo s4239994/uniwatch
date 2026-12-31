@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { isStale } from "../../updater/schedule.ts";
 import { CRITICAL_FIELDS, FACT_FIELDS, FIELD_LABELS, type Course as C } from "../../updater/types.ts";
 import { AsyncButton } from "../components/AsyncButton.tsx";
-import { courseOpened, loadCourses, MODE } from "../lib/data.ts";
+import { courseOpened, loadCourse, loadCoursesByIds, MODE } from "../lib/data.ts";
 import { fmtDate } from "../lib/format.ts";
 import { isSaved, storeRoadmap } from "../lib/roadmaps.ts";
 import { href } from "../lib/router.ts";
@@ -43,18 +43,24 @@ export function StatusNote({ course }: { course: C }) {
 }
 
 export function Course({ id }: { id: string }) {
-  const [all, setAll] = useState<C[] | null>(null);
+  const [course, setCourse] = useState<C | null | undefined>(undefined);
+  const [similar, setSimilar] = useState<C[]>([]);
   const [recheck, setRecheck] = useState<"queued" | "not-connected" | "none">("none");
-  const course = all?.find((c) => c.id === id);
 
   useEffect(() => {
-    loadCourses().then(setAll).catch(() => setAll([]));
-  }, []);
+    setCourse(undefined);
+    loadCourse(id)
+      .then((c) => {
+        setCourse(c);
+        if (c?.similar?.length) loadCoursesByIds(c.similar).then(setSimilar).catch(() => {});
+      })
+      .catch(() => setCourse(null));
+  }, [id]);
   useEffect(() => {
     if (course) courseOpened(course.id, isStale(course, new Date())).then(setRecheck);
   }, [course?.id]);
 
-  if (!all) return <main className="grid page"><p className="span-all soft">Loading…</p></main>;
+  if (course === undefined) return <main className="grid page"><p className="span-all soft">Loading…</p></main>;
   if (!course)
     return (
       <main className="grid page">
@@ -63,7 +69,6 @@ export function Course({ id }: { id: string }) {
       </main>
     );
 
-  const similar = (course.similar ?? []).map((sid) => all.find((c) => c.id === sid)).filter((c): c is C => !!c);
   const rows = FACT_FIELDS.filter((f) => f !== "title" && f !== "description" && course.facts[f]);
 
   return (
@@ -90,6 +95,11 @@ export function Course({ id }: { id: string }) {
         </p>
       )}
       <StatusNote course={course} />
+      {course.readBy === "ai" && (
+        <p className="note span-all t-label">
+          These details were read automatically by AI from the official page. Please confirm them there before you apply.
+        </p>
+      )}
 
       {course.facts.description && <p className="t-body measure course-desc">{course.facts.description}</p>}
 

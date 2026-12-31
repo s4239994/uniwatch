@@ -25,6 +25,8 @@ describe("OpenCode output parsing", () => {
     const r = parseOpenCodeOutput(out);
     expect(r.facts).toEqual({ title: "Bachelor of Science", intakes: "Semester One – 1 March 2027; Semester Two – 19 July 2027", deadlines: "Semester One 2027 8 December 2026" });
     expect(r.closed).toBe(false);
+    expect(r.isCourse).toBeNull();
+    expect(parseOpenCodeOutput('{"title":"News","isDegreePage":false}').isCourse).toBe(false);
   });
   it("returns nothing for output without a usable object", () => {
     expect(parseOpenCodeOutput("sorry, I can't").facts).toBeNull();

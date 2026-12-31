@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { buildRoadmap } from "../../updater/roadmap.ts";
 import type { Course } from "../../updater/types.ts";
 import { AsyncButton } from "../components/AsyncButton.tsx";
-import { loadCourses } from "../lib/data.ts";
+import { loadCoursesByIds } from "../lib/data.ts";
 import { fmtDate } from "../lib/format.ts";
-import { removeRoadmap, roadmapsWithChanges, storeRoadmap, type RoadmapWithChanges } from "../lib/roadmaps.ts";
+import { getRoadmaps, removeRoadmap, roadmapsWithChanges, storeRoadmap, type RoadmapWithChanges } from "../lib/roadmaps.ts";
 import { href } from "../lib/router.ts";
 
 export function Saved() {
@@ -12,7 +12,7 @@ export function Saved() {
   const [items, setItems] = useState<RoadmapWithChanges[]>([]);
   const refresh = (cs: Course[]) => setItems(roadmapsWithChanges(cs));
   useEffect(() => {
-    loadCourses()
+    loadCoursesByIds(getRoadmaps().map((r) => r.courseId))
       .then((cs) => {
         setCourses(cs);
         refresh(cs);

@@ -3,7 +3,7 @@ import type { Course } from "../../updater/types.ts";
 import { CardFan } from "../components/CardFan.tsx";
 import { HowItWorks } from "../components/HowItWorks.tsx";
 import { letterCount, RevealHeadline, STAGGER_MS, type Part } from "../components/RevealHeadline.tsx";
-import { loadCourses, loadUniMeta } from "../lib/data.ts";
+import { loadCoursesByIds, loadUniMeta } from "../lib/data.ts";
 import { nf } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 import { fade, prefersReducedMotion, subscribe } from "../lib/scene.ts";
@@ -24,11 +24,8 @@ export function Home() {
     loadUniMeta().then(setMeta).catch(() => {});
     // The card fan loads after the text is on screen.
     const t = setTimeout(() => {
-      loadCourses()
-        .then((all) => {
-          const picked = FAN_IDS.map((id) => all.find((c) => c.id === id)).filter((c): c is Course => !!c);
-          setFan(picked.length === 3 ? picked : all.filter((c, i, a) => a.findIndex((x) => x.universityId === c.universityId) === i).slice(0, 3));
-        })
+      loadCoursesByIds(FAN_IDS)
+        .then((all) => setFan(FAN_IDS.map((id) => all.find((c) => c.id === id)).filter((c): c is Course => !!c)))
         .catch(() => {});
     }, 400);
     return () => clearTimeout(t);

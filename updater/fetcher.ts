@@ -79,6 +79,19 @@ export class PoliteFetcher implements PageFetcher {
     return p;
   }
 
+  /** Polite fetch of a text file (sitemaps, robots.txt). null if missing, disallowed or blocked. */
+  async fetchText(url: string): Promise<string | null> {
+    try {
+      const u = new URL(url);
+      if (!u.pathname.endsWith("robots.txt") && !(await this.allowed(url))) return null;
+      if (u.pathname.endsWith(".gz")) return null;
+      const r = await this.fetchPage(url);
+      return r.ok ? r.html : null;
+    } catch {
+      return null;
+    }
+  }
+
   async allowed(url: string): Promise<boolean> {
     const u = new URL(url);
     return isAllowed(await this.rulesFor(u.origin), u.pathname + u.search);
