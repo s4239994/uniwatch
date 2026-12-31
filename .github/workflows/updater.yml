@@ -23,9 +23,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # OpenCode (open source) reads changed pages of universities without a parser, using its free models.
+      - name: Install OpenCode
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
       - run: npx tsx scripts/run-updater.ts
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPDATER_AI: ${{ vars.UPDATER_AI || 'opencode' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

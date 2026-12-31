@@ -3,17 +3,45 @@ import { CRITICAL_FIELDS, FACT_FIELDS, type CourseFacts, type FactField, type Fi
 
 const clean = (v: string | undefined | null) => (v ?? "").replace(/\s+/g, " ").trim();
 
-/** Field-by-field difference. Whitespace-only differences are ignored. */
-export function diffFacts(oldFacts: CourseFacts, newFacts: CourseFacts): FieldChange[] {
+/**
+ * Field-by-field difference. Whitespace-only differences are ignored.
+ * loose = the values came from an AI read, whose wording varies between reads:
+ * then only a change in meaning counts (see sameMeaning).
+ */
+export function diffFacts(oldFacts: CourseFacts, newFacts: CourseFacts, loose = false): FieldChange[] {
   const out: FieldChange[] = [];
   for (const field of FACT_FIELDS) {
     const a = clean(oldFacts[field]);
     const b = clean(newFacts[field]);
     // A field the extractor could not read this time is not a change: keep the old value.
     if (!b) continue;
-    if (a !== b) out.push({ field, oldValue: a || null, newValue: b });
+    if (a === b || (loose && a && sameMeaning(field, a, b))) continue;
+    out.push({ field, oldValue: a || null, newValue: b });
   }
   return out;
+}
+
+const years = (s: string) => [...s.matchAll(/\b(19|20)\d{2}\b/g)].map((m) => m[0]).sort().join(",");
+
+/** Same facts, possibly different wording: same amounts and years, numbers, dates, or mostly the same words. */
+export function sameMeaning(field: FactField, a: string, b: string): boolean {
+  switch (field) {
+    case "feeDomestic":
+    case "feeInternational": {
+      const [x, y] = [moneyAmounts(a), moneyAmounts(b)];
+      if (!x.length || !y.length) return similarity(a, b) >= 0.8;
+      return x.sort().join() === y.sort().join() && years(a) === years(b);
+    }
+    case "entryScore":
+      return scoreNumbers(a).sort().join() === scoreNumbers(b).sort().join();
+    case "deadlines": {
+      const [x, y] = [parseDates(a), parseDates(b)];
+      if (!x.length || !y.length) return similarity(a, b) >= 0.8;
+      return x.map(Number).sort().join() === y.map(Number).sort().join();
+    }
+    default:
+      return similarity(a, b) >= 0.8;
+  }
 }
 
 export const isCritical = (f: FactField) => CRITICAL_FIELDS.includes(f);
@@ -25,14 +53,15 @@ export function splitChanges(changes: FieldChange[]) {
   };
 }
 
-/** Same set of critical changes in both reads of the official page. */
-export function readsAgree(first: FieldChange[], second: FieldChange[]): boolean {
-  const key = (cs: FieldChange[]) =>
-    cs
-      .map((c) => `${c.field}=${clean(c.newValue)}`)
-      .sort()
-      .join("|");
-  return key(first) === key(second);
+/** Same set of critical changes in both reads of the official page (by meaning, when loose). */
+export function readsAgree(first: FieldChange[], second: FieldChange[], loose = false): boolean {
+  if (first.length !== second.length) return false;
+  return first.every((c) => {
+    const other = second.find((d) => d.field === c.field);
+    if (!other) return false;
+    const [a, b] = [clean(c.newValue), clean(other.newValue)];
+    return a === b || (loose && sameMeaning(c.field, a, b));
+  });
 }
 
 // ---------- "Is this change reasonable?" ----------

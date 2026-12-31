@@ -2,11 +2,13 @@
 // retries first, then courses students opened while stale, then popular (weekly),
 // then the rest (monthly). Stops at the monthly limit and opens a GitHub issue to alert.
 //
-// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, optional ANTHROPIC_API_KEY,
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+//      UPDATER_AI = "opencode" (default: OpenCode free models, $0) | "claude" (needs ANTHROPIC_API_KEY) | "none",
 //      GITHUB_TOKEN + GITHUB_REPOSITORY for alerts.
 import { createClient } from "@supabase/supabase-js";
 import { checkCourse, type EngineDeps } from "../updater/engine.ts";
 import { estimateAiReadUsd, extractWithAi } from "../updater/extract/ai.ts";
+import { makeOpenCodeExtractor } from "../updater/extract/opencode.ts";
 import { PoliteFetcher } from "../updater/fetcher.ts";
 import { dueCourses } from "../updater/schedule.ts";
 import { SupabaseStore } from "../updater/supabaseStore.ts";
@@ -14,6 +16,7 @@ import type { Alert } from "../updater/types.ts";
 
 const MAX_CHECKS_PER_RUN = Number(process.env.MAX_CHECKS_PER_RUN ?? 120);
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
+const UPDATER_AI = process.env.UPDATER_AI ?? "opencode";
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
 
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -63,10 +66,11 @@ async function main() {
   const deps: EngineDeps = {
     store,
     fetcher,
-    ai: ANTHROPIC_API_KEY ? extractWithAi : undefined,
+    // Pages with a site adapter never use AI. For the rest: OpenCode free models by default.
+    ai: UPDATER_AI === "claude" && ANTHROPIC_API_KEY ? extractWithAi : UPDATER_AI === "opencode" ? makeOpenCodeExtractor() : undefined,
     now: () => new Date(),
     monthlyLimitUsd: limit,
-    aiReadEstimateUsd: estimateAiReadUsd(),
+    aiReadEstimateUsd: UPDATER_AI === "claude" ? estimateAiReadUsd() : 0,
     notify,
   };
 

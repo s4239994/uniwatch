@@ -184,7 +184,11 @@ export async function checkCourse(courseId: string, deps: EngineDeps): Promise<C
     return finish(f.outcome, f.detail);
   }
 
-  const changes = diffFacts(course.facts, read1.facts);
+  // AI wording varies between reads, so AI reads are compared by meaning.
+  const loose = read1.method === "ai";
+  // First read of a new course: an import, not a change (still needs two matching reads).
+  const firstRead = !course.lastCheckedAt;
+  const changes = diffFacts(course.facts, read1.facts, loose);
   if (!changes.length) {
     const wasUnverified = course.status === "unverified";
     await markGoodRead(course, now, hash);
@@ -207,9 +211,9 @@ export async function checkCourse(courseId: string, deps: EngineDeps): Promise<C
   const again = await fetcher.fetchPage(course.url, { fresh: true });
   const read2 = again.ok ? await extractFacts(again.html, course.url, again.finalUrl, deps.ai) : null;
   cost += read2?.costUsd ?? 0;
-  const critical2 = read2?.facts ? splitChanges(diffFacts(course.facts, read2.facts)).critical : [];
-  const agree = !!read2?.facts && readsAgree(critical, critical2);
-  const verdicts = critical.map((c) => ({ c, v: isReasonable(c, now) }));
+  const critical2 = read2?.facts ? splitChanges(diffFacts(course.facts, read2.facts, loose)).critical : [];
+  const agree = !!read2?.facts && readsAgree(critical, critical2, loose);
+  const verdicts = critical.map((c) => ({ c, v: firstRead && !c.oldValue ? { ok: true, why: "first read of this course" } : isReasonable(c, now) }));
   const unreasonable = verdicts.filter((x) => !x.v.ok);
 
   await markGoodRead(course, now, hash);
@@ -224,7 +228,7 @@ export async function checkCourse(courseId: string, deps: EngineDeps): Promise<C
     ? "The two reads of the official page did not match"
     : unreasonable.map((x) => `${FIELD_LABELS[x.c.field]}: ${x.v.why}`).join("; ");
   const open = (await store.listReviews(true)).find((r) => r.courseId === courseId);
-  const sameAsOpen = open && readsAgree(open.changes, critical);
+  const sameAsOpen = open && readsAgree(open.changes, critical, loose);
   if (!sameAsOpen) {
     if (open) await store.saveReview({ ...open, resolution: "rejected", resolvedAt: now.toISOString() });
     await store.addReview({ id: newId("r"), courseId, changes: critical, reason, createdAt: now.toISOString(), resolvedAt: null, resolution: null });
