@@ -16,9 +16,19 @@ import { SupabaseStore } from "../updater/supabaseStore.ts";
 import type { Alert } from "../updater/types.ts";
 
 const MAX_CHECKS_PER_RUN = Number(process.env.MAX_CHECKS_PER_RUN ?? 120);
-const IMPORT_PER_RUN = Number(process.env.IMPORT_PER_RUN ?? 80);
-const IMPORT_MINUTES = Number(process.env.IMPORT_MINUTES ?? 30);
-const SITES_AT_ONCE = 4; // also caps how many OpenCode reads run at the same time
+const IMPORT_PER_RUN = Number(process.env.IMPORT_PER_RUN ?? 200);
+const IMPORT_MINUTES = Number(process.env.IMPORT_MINUTES ?? 45);
+/** Sites read at the same time in this job (also caps parallel OpenCode reads, x2 for the two reads of a page). */
+const SITES_AT_ONCE = Number(process.env.SITES_AT_ONCE ?? 6);
+/** Several copies of this job run in parallel; each takes the sites whose name hashes to its shard. */
+const SHARD = Number(process.env.SHARD ?? 0);
+const SHARDS = Number(process.env.SHARDS ?? 1);
+const shardOf = (url: string) => {
+  let h = 0;
+  for (const ch of new URL(url).host) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % SHARDS;
+};
+const mine = (url: string) => shardOf(url) === SHARD;
 
 /** Runs one list per site, at most `n` sites at a time. */
 async function perSite<T>(items: T[], url: (t: T) => string, n: number, fn: (t: T) => Promise<boolean | void>) {
@@ -72,7 +82,7 @@ async function main() {
   for (const v of views ?? []) totals.set(v.course_id, (totals.get(v.course_id) ?? 0) + v.views);
 
   const courses = await store.listCourses();
-  for (const c of courses) {
+  if (SHARD === 0) for (const c of courses) {
     const popular = (totals.get(c.id) ?? 0) >= 5;
     if (popular !== c.popular) {
       c.popular = popular;
@@ -82,8 +92,8 @@ async function main() {
 
   const { data: requests } = await db.from("recheck_requests").select("course_id");
   const requested = new Set((requests ?? []).map((r) => r.course_id as string));
-  const due = dueCourses(courses, now, requested, MAX_CHECKS_PER_RUN);
-  console.log(`${courses.length} courses, ${due.length} due, ${requested.size} student requests, limit $${limit}`);
+  const due = dueCourses(courses.filter((c) => mine(c.url)), now, requested, MAX_CHECKS_PER_RUN);
+  console.log(`shard ${SHARD + 1}/${SHARDS} · ${courses.length} courses, ${due.length} due, ${requested.size} student requests, limit $${limit}`);
 
   const fetcher = new PoliteFetcher();
   const deps: EngineDeps = {
@@ -121,9 +131,10 @@ async function main() {
     .select("url, university_id, university_name, tries")
     .eq("status", "pending")
     .order("discovered_at")
-    .limit(IMPORT_PER_RUN);
+    .limit(IMPORT_PER_RUN * SHARDS * 3);
+  const myPending = (pending ?? []).filter((p) => mine(p.url)).slice(0, IMPORT_PER_RUN);
   const imported: Record<string, number> = {};
-  await perSite(pending ?? [], (p) => p.url, SITES_AT_ONCE, async (p) => {
+  await perSite(myPending, (p) => p.url, SITES_AT_ONCE, async (p) => {
     if (Date.now() > deadline || stopped) return false;
     const r = await importCandidate({ url: p.url, universityId: p.university_id, universityName: p.university_name }, fetcher, deps.ai);
     const at = new Date().toISOString();
@@ -142,7 +153,7 @@ async function main() {
   console.log("Import:", imported);
 
   // Monday morning (UTC): remind about the review page if anything is waiting.
-  if (now.getUTCDay() === 1 && now.getUTCHours() === 0) {
+  if (SHARD === 0 && now.getUTCDay() === 1 && now.getUTCHours() === 0) {
     const open = await store.listReviews(true);
     if (open.length) await notify({ at: now.toISOString(), kind: "review", message: `${open.length} change(s) are waiting on the review page.` });
   }

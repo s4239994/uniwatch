@@ -40,16 +40,20 @@ export async function importCandidate(c: Candidate, fetcher: PageFetcher, ai: Ai
   if (!(await fetcher.allowed(c.url))) return { ok: false, reason: "robots.txt does not allow this page", retry: false };
   const first = await fetcher.fetchPage(c.url);
   if (!first.ok) return { ok: false, reason: first.error ?? `HTTP ${first.status}`, retry: true };
-  const r1 = await extractFacts(first.html, c.url, first.finalUrl, ai);
+  // Both reads of the official page are fetched first (politely, seconds apart), then
+  // read at the same time, so a slow AI read is waited for once instead of twice.
+  const again = await fetcher.fetchPage(c.url, { fresh: true });
+  const [r1, r2] = await Promise.all([
+    extractFacts(first.html, c.url, first.finalUrl, ai),
+    again.ok ? extractFacts(again.html, c.url, again.finalUrl, ai) : Promise.resolve(null),
+  ]);
   if (r1.closed) return { ok: false, reason: "Page says the course is no longer offered", retry: false };
   if (!r1.facts) return { ok: false, reason: "No course facts could be read", retry: r1.method === "ai" };
   if (r1.isCourse === false) return { ok: false, reason: "Not a page about one degree", retry: false };
   if (r1.isCourse === null && !DEGREE_TITLE.test(r1.facts.title)) return { ok: false, reason: "Not clearly a degree page", retry: false };
   if (!usefulFacts(r1.facts)) return { ok: false, reason: "Too few facts to help a student", retry: false };
 
-  // Second read: keep important facts only where both reads agree.
-  const again = await fetcher.fetchPage(c.url, { fresh: true });
-  const r2 = again.ok ? await extractFacts(again.html, c.url, again.finalUrl, ai) : null;
+  // Keep important facts only where both reads agree.
   const loose = r1.method === "ai";
   const facts: CourseFacts = { title: r1.facts.title };
   const dropped: string[] = [];
