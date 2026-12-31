@@ -17,7 +17,7 @@ create table public.courses (
   fail_count int not null default 0,
   retry_at timestamptz,
   flagged boolean not null default false,
-  similar text[]
+  "similar" text[]
 );
 create index on public.courses (university_id);
 
@@ -104,7 +104,7 @@ create policy "admins read settings" on public.settings for select using (public
 -- Public view without internal fields.
 create view public.courses_public with (security_invoker = true) as
   select id, university_id, university_name, url, study_area, level, facts, status, popular,
-         last_checked_at, last_changed_at, fail_count, retry_at, flagged, similar
+         last_checked_at, last_changed_at, fail_count, retry_at, flagged, "similar"
   from public.courses;
 grant select on public.courses_public to anon, authenticated;
 

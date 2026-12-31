@@ -5,3 +5,4 @@ data-raw
 .env.local
 *.local
 updater/.cache
+supabase/.temp
