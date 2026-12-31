@@ -67,7 +67,7 @@ const snapshot = {
   history: await store.listHistory(),
   logs: await store.listLogs(),
   alerts: await store.listAlerts(),
-  monthlyLimitUsd: 5,
+  monthlyLimitUsd: 0,
 };
 fs.writeFileSync("public/data/test-run.json", JSON.stringify(snapshot));
 for (const l of snapshot.logs) console.log(l.at.slice(0, 10), l.outcome.padEnd(18), l.courseId.padEnd(42), l.detail.slice(0, 90));

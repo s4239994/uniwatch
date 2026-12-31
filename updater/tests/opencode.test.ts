@@ -74,3 +74,21 @@ describe("First read of a new course", () => {
     expect((await store.getCourse("c"))!.facts.feeInternational).toContain("30,000");
   });
 });
+
+describe("Free mode ($0 monthly limit)", () => {
+  it("free checks run, paid reads never start", async () => {
+    const store = new MemoryStore([await course()]);
+    const f = new FakeFetcher();
+    f.serve(url, page("v2"));
+    const free = vi.fn(async () => ({ facts: { title: "BSc", feeInternational: "US$30,000 per year (2027)" }, closed: false, costUsd: 0 }));
+    const deps = { ...makeDeps(store, f, { now: NOW }, free, 0), aiReadEstimateUsd: 0 };
+    expect((await checkCourse("c", deps)).outcome).toBe("cosmetic");
+    expect(free).toHaveBeenCalled();
+
+    const paid = vi.fn();
+    f.serve(url, page("v3"));
+    const paidDeps = { ...makeDeps(store, f, { now: NOW }, paid, 0), aiReadEstimateUsd: 0.066 };
+    expect((await checkCourse("c", paidDeps)).outcome).toBe("skipped_budget");
+    expect(paid).not.toHaveBeenCalled();
+  });
+});

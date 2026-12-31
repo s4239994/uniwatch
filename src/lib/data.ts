@@ -129,7 +129,7 @@ export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
       history: (history.data ?? []).map((h) => ({ id: h.id, courseId: h.course_id, field: h.field, oldValue: h.old_value, newValue: h.new_value, at: h.at, source: h.source, method: h.method, undoneBy: h.undone_by })),
       logs: (logs.data ?? []).map((l) => ({ id: l.id, courseId: l.course_id, at: l.at, outcome: l.outcome, detail: l.detail, costUsd: Number(l.cost_usd) })),
       alerts: alerts.data ?? [],
-      monthlyLimitUsd: Number(settings.data?.value ?? 5),
+      monthlyLimitUsd: Number(settings.data?.value ?? 0),
     };
   }
   return getJson<AdminSnapshot>("test-run.json");

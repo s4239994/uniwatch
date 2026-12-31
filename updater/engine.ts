@@ -38,7 +38,10 @@ async function alert(deps: EngineDeps, kind: Alert["kind"], message: string) {
 export async function budgetExceeded(deps: EngineDeps, extraUsd = 0): Promise<boolean> {
   const now = deps.now();
   const spent = await monthSpendUsd(deps.store, now);
-  if (spent + extraUsd < deps.monthlyLimitUsd) return false;
+  // Stop once the limit is reached, and never start a paid read that would cross it.
+  // A $0 limit therefore allows free checks only.
+  const reached = deps.monthlyLimitUsd > 0 && spent >= deps.monthlyLimitUsd;
+  if (!reached && spent + extraUsd <= deps.monthlyLimitUsd) return false;
   const alerts = await deps.store.listAlerts();
   if (!alerts.some((a) => a.kind === "budget" && a.at >= monthStart(now)))
     await alert(deps, "budget", `Automatic checks stopped: $${spent.toFixed(2)} spent of the $${deps.monthlyLimitUsd.toFixed(2)} monthly limit.`);

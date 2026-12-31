@@ -62,7 +62,7 @@ create table public.alerts (
 );
 
 create table public.settings (key text primary key, value text not null);
-insert into public.settings values ('monthly_limit_usd', '5');
+insert into public.settings values ('monthly_limit_usd', '0'); -- free mode: paid reads never run
 
 create table public.admins (email text primary key);
 

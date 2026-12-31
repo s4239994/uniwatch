@@ -72,7 +72,8 @@ export function Admin() {
   const open = snap.reviews.filter((r) => !r.resolution);
   const failing = snap.courses.filter((c) => c.status === "unverified" || c.flagged);
   const spent = snap.logs.reduce((s, l) => s + l.costUsd, 0);
-  const stopped = spent >= snap.monthlyLimitUsd;
+  const free = snap.monthlyLimitUsd === 0;
+  const stopped = !free && spent >= snap.monthlyLimitUsd;
   const recent = [...snap.history].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
 
   return (
@@ -100,7 +101,7 @@ export function Admin() {
           <dd className="t-title">
             {usd(spent)} <span className="t-label soft">of {usd(snap.monthlyLimitUsd)}</span>
           </dd>
-          <dd className="t-label">{stopped ? "Automatic checks stopped at the limit" : "Automatic checks running"}</dd>
+          <dd className="t-label">{free ? "Free mode: automatic checks running, paid reads off" : stopped ? "Automatic checks stopped at the limit" : "Automatic checks running"}</dd>
         </div>
       </dl>
 

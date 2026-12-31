@@ -40,7 +40,7 @@ async function notify(a: Alert) {
 
 async function main() {
   const now = new Date();
-  const limit = Number((await db.from("settings").select("value").eq("key", "monthly_limit_usd").maybeSingle()).data?.value ?? 5);
+  const limit = Number((await db.from("settings").select("value").eq("key", "monthly_limit_usd").maybeSingle()).data?.value ?? 0);
 
   // Popularity: courses opened at least 5 times in the last 30 days are checked weekly.
   const since = new Date(+now - 30 * 864e5).toISOString().slice(0, 10);
