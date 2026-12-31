@@ -785,8 +785,9 @@ main {
   inset: -96px 0 25% 0; /* reaches up behind the navigation bar */
   z-index: 0;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  /* fades in below the nav and out before the headline, so text always sits on dark */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 90px, #000 30%, transparent 58%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px, #000 30%, transparent 58%);
 }
 .hero-aurora .aurora-container {
   width: 100%;
@@ -1038,5 +1039,23 @@ main.page {
   .pulse-dot,
   .reveal .accent-reveal {
     animation: none !important;
+  }
+}
+
+/* Nav over the aurora: full-strength text with a soft shadow, logo never wraps */
+.nav.on-dark .nav-links a {
+  color: var(--text-on-dark);
+  text-shadow: 0 1px 12px rgb(13 14 26 / 0.85), 0 0 2px rgb(13 14 26 / 0.9);
+}
+.nav.on-dark .logo {
+  text-shadow: 0 1px 12px rgb(13 14 26 / 0.85);
+}
+.logo {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .hero-aurora {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 70px, #000 14%, transparent 30%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 70px, #000 14%, transparent 30%);
   }
 }

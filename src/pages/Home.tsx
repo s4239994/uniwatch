@@ -62,7 +62,7 @@ export function Home() {
       <section className="hero" ref={heroRef} aria-labelledby="hero-h">
         {/* Moving colour: React Bits Aurora (WebGL, pauses off screen, still when motion is reduced). */}
         <div className="hero-aurora" aria-hidden="true">
-          <Aurora colorStops={["#5650e4", "#22d3ee", "#ec4899"]} amplitude={1.1} blend={0.55} height={0.5} layers={2} glow={0.7} opacity={0.85} speed={0.6} />
+          <Aurora colorStops={["#5650e4", "#22d3ee", "#ec4899"]} amplitude={1} blend={0.6} height={0.34} layers={2} glow={0.6} opacity={0.75} speed={0.6} />
         </div>
         {/* Back layer: the page's own column lines, moving slower than the content. */}
         <div className="hero-back" ref={backRef} aria-hidden="true">
