@@ -3,7 +3,7 @@ import { resolveReview, undoChange } from "../../updater/admin.ts";
 import { MemoryStore } from "../../updater/store.ts";
 import { FIELD_LABELS, type FactField } from "../../updater/types.ts";
 import { AsyncButton } from "../components/AsyncButton.tsx";
-import { loadAdminSnapshot, loadCoverage, MODE, supabase, type AdminSnapshot, type Coverage } from "../lib/data.ts";
+import { db, loadAdminSnapshot, loadCoverage, MODE, type AdminSnapshot, type Coverage } from "../lib/data.ts";
 import { fmtDate, usd } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 
@@ -15,16 +15,16 @@ const short = (s: string | null, n = 90) => (!s ? "—" : STATUS[s] ?? (s.length
 function useActions(snap: AdminSnapshot | null, setSnap: (s: AdminSnapshot) => void) {
   return useMemo(() => {
     if (!snap) return null;
-    if (MODE === "live" && supabase) {
+    if (MODE === "live") {
       const reload = async () => setSnap(await loadAdminSnapshot());
       return {
         resolve: async (id: string, d: "approved" | "rejected") => {
-          const { error } = await supabase!.rpc("admin_resolve_review", { p_review_id: id, p_decision: d });
+          const { error } = await (await db())!.rpc("admin_resolve_review", { p_review_id: id, p_decision: d });
           if (error) throw new Error(error.message);
           await reload();
         },
         undo: async (id: string) => {
-          const { error } = await supabase!.rpc("admin_undo", { p_history_id: id });
+          const { error } = await (await db())!.rpc("admin_undo", { p_history_id: id });
           if (error) throw new Error(error.message);
           await reload();
         },
@@ -55,10 +55,14 @@ export function Admin() {
   const actions = useActions(snap, setSnap);
 
   useEffect(() => {
-    if (MODE === "live" && supabase) {
-      supabase.auth.getSession().then(({ data }) => setAuthed(!!data.session));
-      const { data } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(!!s));
-      return () => data.subscription.unsubscribe();
+    if (MODE === "live") {
+      let unsubscribe = () => {};
+      db()!.then((supabase) => {
+        supabase.auth.getSession().then(({ data }) => setAuthed(!!data.session));
+        const { data } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(!!s));
+        unsubscribe = () => data.subscription.unsubscribe();
+      });
+      return () => unsubscribe();
     }
   }, []);
   useEffect(() => {
@@ -258,7 +262,7 @@ function SignIn() {
         <AsyncButton
           success="Check your email for the link"
           onClick={async () => {
-            const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href } });
+            const { error } = await (await db())!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href } });
             if (error) throw new Error(error.message);
           }}
         >

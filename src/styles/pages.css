@@ -71,7 +71,7 @@ main {
   display: grid;
   align-items: center;
   padding-block: var(--s-5) var(--s-6);
-  overflow: clip;
+  overflow-x: clip;
   color: var(--text-on-dark);
 }
 .hero-back {
@@ -774,5 +774,269 @@ main {
   }
   .how-card {
     transition: none;
+  }
+}
+
+/* ================= Colour & motion (React Bits + palette) ================= */
+
+/* Hero aurora sits behind everything in the first screen */
+.hero-aurora {
+  position: absolute;
+  inset: -96px 0 25% 0; /* reaches up behind the navigation bar */
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.hero-aurora .aurora-container {
+  width: 100%;
+  height: 100%;
+}
+.hero-back,
+.hero-grid {
+  z-index: 1;
+}
+
+/* Accent word: gradient text, arrives as one piece after the letters */
+.accent-word .gradient-text {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+}
+.accent-word .gradient-text__content {
+  padding-right: 0.06em; /* italic overhang, so the last letter is not clipped */
+}
+.reveal .accent-reveal {
+  display: inline-block;
+  animation: rise var(--dur-reveal) var(--ease-out) both;
+  animation-delay: calc(var(--i) * 30ms);
+}
+
+/* Main button: soft coloured glow that breathes on hover */
+.btn-glow {
+  position: relative;
+  box-shadow: 0 0 0 0 rgb(86 80 228 / 0);
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-soft) var(--ease-out), box-shadow var(--dur-soft) var(--ease-out);
+}
+.btn-glow:hover {
+  box-shadow: 0 8px 32px -6px rgb(34 211 238 / 0.45), 0 4px 18px -4px rgb(236 72 153 / 0.4);
+}
+
+/* Logo mark */
+.logo::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--s-2);
+  border-radius: 3px;
+  background: conic-gradient(from 200deg, var(--c-indigo), var(--c-cyan), var(--c-pink), var(--c-indigo));
+  vertical-align: 1px;
+}
+
+/* Coverage spotlight cards */
+.coverage {
+  list-style: none;
+}
+.coverage > li {
+  grid-column: span 4;
+}
+.cov-card {
+  height: 100%;
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  padding: var(--s-4) !important;
+  border-radius: 18px !important;
+}
+.cov-num {
+  font-variant-numeric: tabular-nums;
+}
+.coverage > li:nth-child(1) .cov-num {
+  color: var(--c-indigo);
+}
+.coverage > li:nth-child(2) .cov-num {
+  color: #0e7490;
+}
+.coverage > li:nth-child(3) .cov-num {
+  color: #be185d;
+}
+
+/* How checking works: one colour per rule */
+.how-kicker {
+  color: color-mix(in srgb, var(--step) 70%, var(--text));
+  font-weight: 600;
+}
+.how-steps li[aria-current="step"] .how-num {
+  background: var(--step);
+  border-color: var(--step);
+  color: #fff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--step) 22%, transparent);
+}
+.how-card::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--step);
+}
+.how-list li {
+  border-left: 3px solid var(--step);
+  padding-left: var(--s-3);
+}
+
+/* Chips and tags */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+.area-chip,
+.level-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px var(--s-2);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.area-chip {
+  background: color-mix(in srgb, var(--area) 14%, #fff);
+  color: color-mix(in srgb, var(--area) 55%, #111);
+}
+.area-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--area);
+}
+.level-chip {
+  background: color-mix(in srgb, var(--text) 6%, #fff);
+  color: var(--text-soft);
+}
+.tag {
+  border: 0;
+  padding: 2px var(--s-2);
+  font-weight: 600;
+}
+.tag-pending_review {
+  background: #fef3c7;
+  color: #92400e;
+}
+.tag-unverified {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.tag-closed {
+  background: #e2e8f0;
+  color: #334155;
+}
+.note-warn {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+/* Coloured band at the top of university and course pages */
+.page-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 280px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(600px 220px at 12% 0%, color-mix(in srgb, var(--area, var(--c-indigo)) 22%, transparent), transparent 70%),
+    radial-gradient(520px 200px at 70% -10%, color-mix(in srgb, var(--c-cyan) 16%, transparent), transparent 70%),
+    radial-gradient(420px 180px at 95% 10%, color-mix(in srgb, var(--c-pink) 14%, transparent), transparent 70%);
+  animation: band-drift 14s ease-in-out infinite alternate;
+}
+main.page {
+  isolation: isolate;
+}
+@keyframes band-drift {
+  to {
+    transform: translateX(-3%) scale(1.04);
+  }
+}
+
+/* Course rows: area colour on the edge, lift on hover, staggered entrance */
+.course-row {
+  border-left: 3px solid var(--area, var(--line));
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-soft) var(--ease-out), box-shadow var(--dur-soft) var(--ease-out);
+}
+.course-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--area, var(--c-indigo)) 70%, transparent);
+}
+.rise-in {
+  animation: rise-soft var(--dur-reveal) var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.count {
+  font-size: var(--fs-body);
+  font-weight: 400;
+  margin-left: var(--s-2);
+}
+.pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-green);
+  margin-right: var(--s-2);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgb(16 185 129 / 0);
+    opacity: 0.6;
+  }
+}
+.course-filters {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 640px;
+}
+.level-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.tab {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: var(--s-1) var(--s-3);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.tab:hover {
+  border-color: var(--c-indigo);
+}
+.tab[aria-pressed="true"] {
+  background: var(--c-indigo);
+  border-color: var(--c-indigo);
+  color: #fff;
+}
+
+/* Search results get a colour hint when a university has course details */
+.result-tag {
+  color: #0e7490;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .coverage > li {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-band,
+  .rise-in,
+  .pulse-dot,
+  .reveal .accent-reveal {
+    animation: none !important;
   }
 }

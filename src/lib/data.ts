@@ -1,7 +1,7 @@
 // Data access. Two modes:
 //  - static: JSON files built by the scripts (what runs before hosting is set up)
 //  - live:   Supabase (when VITE_SUPABASE_URL is set), filled by the server updater
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Alert, CheckLog, Course, HistoryEntry, ReviewItem } from "../../updater/types.ts";
 
 export type IndexRow = [id: string, name: string, cc: string, city: string, aka: string];
@@ -49,8 +49,14 @@ function getJson<T>(p: string): Promise<T> {
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const supabase: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-export const MODE: "live" | "static" = supabase ? "live" : "static";
+export const MODE: "live" | "static" = SUPABASE_URL && SUPABASE_KEY ? "live" : "static";
+let client: Promise<SupabaseClient> | null = null;
+/** The database client, loaded on first use so the first screen does not wait for it. null in static mode. */
+export function db(): Promise<SupabaseClient> | null {
+  if (MODE !== "live") return null;
+  client ??= import("@supabase/supabase-js").then((m) => m.createClient(SUPABASE_URL!, SUPABASE_KEY!));
+  return client;
+}
 
 // ---------- Universities (always static files, rebuilt monthly) ----------
 export const loadIndex = () => getJson<IndexRow[]>("universities/index.json");
@@ -91,6 +97,7 @@ function rowToCourse(r: Record<string, unknown>): Course {
 const staticCourses = () => getJson<Course[]>("courses.json");
 
 export async function loadCoursesByIds(ids: string[]): Promise<Course[]> {
+  const supabase = await db();
   const want = [...new Set(ids.filter(Boolean))];
   if (!want.length) return [];
   if (supabase) {
@@ -110,6 +117,7 @@ export async function loadCourse(id: string): Promise<Course | null> {
 }
 
 export async function loadCoursesForUni(universityId: string): Promise<Course[]> {
+  const supabase = await db();
   if (supabase) {
     const { data, error } = await supabase.from("courses_public").select("*").eq("university_id", universityId).order("facts->>title").limit(1000);
     if (error) throw error;
@@ -120,6 +128,7 @@ export async function loadCoursesForUni(universityId: string): Promise<Course[]>
 
 /** University ids that have course details, for search badges. */
 export async function loadUniIdsWithCourses(): Promise<Set<string>> {
+  const supabase = await db();
   if (supabase) {
     const ids = new Set<string>();
     for (let from = 0; ; from += 1000) {
@@ -132,6 +141,14 @@ export async function loadUniIdsWithCourses(): Promise<Set<string>> {
   return new Set((await staticCourses()).map((c) => c.universityId));
 }
 
+/** Pages from this university still waiting to be read (live mode only). */
+export async function loadPendingCount(universityId: string): Promise<number> {
+  const supabase = await db();
+  if (!supabase) return 0;
+  const { data, error } = await supabase.rpc("pending_courses", { p_university_id: universityId });
+  return error ? 0 : Number(data ?? 0);
+}
+
 export interface Coverage {
   universities_checked: number;
   universities_with_courses: number;
@@ -140,6 +157,7 @@ export interface Coverage {
   rejected: number;
 }
 export async function loadCoverage(): Promise<Coverage | null> {
+  const supabase = await db();
   if (!supabase) return null;
   const { data, error } = await supabase.rpc("coverage");
   return error ? null : (data as Coverage);
@@ -150,6 +168,7 @@ export async function loadCoverage(): Promise<Coverage | null> {
  * and asks for a background recheck when the saved version is older than 30 days.
  */
 export async function courseOpened(id: string, stale: boolean): Promise<"queued" | "not-connected" | "none"> {
+  const supabase = await db();
   if (!supabase) return stale ? "not-connected" : "none";
   const { error } = await supabase.rpc("course_opened", { p_course_id: id, p_stale: stale });
   if (error) console.warn(error.message);
@@ -158,6 +177,7 @@ export async function courseOpened(id: string, stale: boolean): Promise<"queued"
 
 // ---------- Admin ----------
 export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
+  const supabase = await db();
   if (supabase) {
     const [failing, reviews, history, logs, alerts, settings] = await Promise.all([
       supabase.from("courses_public").select("*").or("status.eq.unverified,flagged.eq.true").limit(500),

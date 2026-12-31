@@ -28,8 +28,9 @@ const rmit: Adapter = {
   id: "rmit",
   hosts: ["www.rmit.edu.au"],
   extract(root, text) {
-    const title = meta(root, "product_name") ?? meta(root, "title");
-    if (!title) return null;
+    // Only program pages carry a product code (e.g. BP094); anything else is not a course.
+    const title = meta(root, "product_name");
+    if (!title || !meta(root, "product_code")) return null;
     // Domestic prerequisites: the first "Prerequisites" block, up to the next section.
     const prereq = after(text, /Prerequisites (?=Victorian|[A-Z][a-z]+ )/, 1200)?.split(
       /\s(?:Rankings and adjustment factors|Selection tasks|Pathways|English language requirements|Entry requirements)\b/,
@@ -103,7 +104,8 @@ const auckland: Adapter = {
   hosts: ["www.auckland.ac.nz"],
   extract(root, text) {
     const title = squash(root.querySelector("h1")?.text ?? "") || meta(root, "og:title");
-    if (!title) return null;
+    // Qualification pages have a quick-facts box with a duration; subject and info pages do not.
+    if (!title || !root.querySelector("dt.quick-facts__heading")) return null;
     const fact = (label: string) => {
       const dt = root.querySelectorAll("dt.quick-facts__heading").find((e) => squash(e.text) === label);
       if (!dt) return undefined;

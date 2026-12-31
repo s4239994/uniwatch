@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import { isStale } from "../../updater/schedule.ts";
+import { areaColor } from "../lib/areas.ts";
+import type { CSSProperties } from "react";
 import { CRITICAL_FIELDS, FACT_FIELDS, FIELD_LABELS, type Course as C } from "../../updater/types.ts";
 import { AsyncButton } from "../components/AsyncButton.tsx";
 import { courseOpened, loadCourse, loadCoursesByIds, MODE } from "../lib/data.ts";
 import { fmtDate } from "../lib/format.ts";
 import { isSaved, storeRoadmap } from "../lib/roadmaps.ts";
 import { href } from "../lib/router.ts";
+
+export function AreaChip({ area }: { area: string }) {
+  return (
+    <span className="area-chip t-label" style={{ "--area": areaColor(area) } as CSSProperties}>
+      {area}
+    </span>
+  );
+}
 
 export function StatusTag({ course }: { course: C }) {
   const label = { ok: "", pending_review: "May have changed", unverified: "Couldn't verify", closed: "Closed" }[course.status];
@@ -76,7 +86,13 @@ export function Course({ id }: { id: string }) {
       <p className="t-label soft crumbs span-all">
         <a href={href.uni(course.universityId)}>{course.universityName}</a>
       </p>
+      <div className="page-band" aria-hidden="true" style={{ "--area": areaColor(course.studyArea) } as CSSProperties} />
       <h1 className="t-title page-head">{course.facts.title}</h1>
+      <p className="span-all chips">
+        <AreaChip area={course.studyArea} />
+        <span className="level-chip t-label">{course.level}</span>
+        <StatusTag course={course} />
+      </p>
 
       {/* Always visible: when we last checked, and the official page. */}
       <p className="checked t-label span-all">

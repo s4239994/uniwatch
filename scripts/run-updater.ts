@@ -134,8 +134,13 @@ async function main() {
     .limit(IMPORT_PER_RUN * SHARDS * 3);
   const myPending = (pending ?? []).filter((p) => mine(p.url)).slice(0, IMPORT_PER_RUN);
   const imported: Record<string, number> = {};
+  const knownUrls = new Set(courses.map((c) => c.url));
   await perSite(myPending, (p) => p.url, SITES_AT_ONCE, async (p) => {
     if (Date.now() > deadline || stopped) return false;
+    if (knownUrls.has(p.url)) {
+      await db.from("course_candidates").update({ status: "imported", reason: "already a course", updated_at: new Date().toISOString() }).eq("url", p.url);
+      return;
+    }
     const r = await importCandidate({ url: p.url, universityId: p.university_id, universityName: p.university_name }, fetcher, deps.ai);
     const at = new Date().toISOString();
     if (r.ok) {

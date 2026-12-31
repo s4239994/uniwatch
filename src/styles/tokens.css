@@ -42,6 +42,17 @@
   --line-on-dark: #2a2d45;
   --accent-on-dark: #8f8cff;
 
+  /* Colour palette (React Bits aurora + meaning colours) */
+  --c-indigo: #5650e4;
+  --c-violet: #8b5cf6;
+  --c-cyan: #06b6d4;
+  --c-pink: #ec4899;
+  --c-amber: #f59e0b;
+  --c-green: #10b981;
+  --c-red: #ef4444;
+  --c-slate: #64748b;
+  --aurora: #5650e4, #22d3ee, #ec4899;
+
   /* Motion: one timing set everywhere */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 150ms;

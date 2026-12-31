@@ -11,7 +11,7 @@ import { PoliteFetcher } from "../updater/fetcher.ts";
 
 const PER_RUN = Number(process.env.DISCOVER_PER_RUN ?? 300);
 const PARALLEL = 16;
-const PER_UNI_MS = 150_000;
+const PER_UNI_MS = 300_000;
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -55,7 +55,7 @@ async function worker() {
     let urls: string[] = [];
     try {
       urls = await Promise.race([
-        discoverCourseUrls(u.website!, fetcher, { maxUrls: 40 }),
+        discoverCourseUrls(u.website!, fetcher, { maxUrls: 400 }),
         new Promise<string[]>((_, reject) => setTimeout(() => reject(new Error("timeout")), PER_UNI_MS)),
       ]);
     } catch {

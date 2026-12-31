@@ -4,32 +4,32 @@
 Screenshots written to docs/screenshots/
 
 ## Typography after (first screen, 1440px)
-  family Instrument Serif: 7
+  family Instrument Serif: 2
   family Inter Variable: 41
-  size 112px: 20
+  size 112px: 15
   size 13px: 21
   size 17px: 7
-  weight 400: 29
+  weight 400: 24
   weight 600: 19
 ## Typography after (all pages)
-  family Instrument Serif: 7
-  family Inter Variable: 678
-  size 112px: 20
-  size 13px: 377
-  size 17px: 265
-  size 40px: 23
-  weight 400: 459
-  weight 600: 226
+  family Instrument Serif: 2
+  family Inter Variable: 650
+  size 112px: 15
+  size 13px: 367
+  size 17px: 254
+  size 40px: 16
+  weight 400: 435
+  weight 600: 217
 
 ## Grid 1440px: 12 columns, 24px gap, left margin 72px
-  on a column line: logo @72px, headline @72px, sentence @72px, button @72px, card fan column @842px, section heading @72px, coverage column 2 @512px, footer text @72px
+  on a column line: logo @72px, headline @72px, sentence @72px, button @72px, card fan column @842px, section heading @72px, footer text @72px
   off the grid: none
-  characters per line in long paragraphs: 61, 63, 64, 62, 60, 61, 63 (limit 65)
+  characters per line in long paragraphs: 61, 63, 64, 62, 60, 61, 45, 49, 46, 63 (limit 65)
 
 ## Grid 390px: 4 columns, 16px gap, left margin 20px
-  on a column line: logo @20px, headline @20px, sentence @20px, button @20px, card fan column @20px, section heading @20px, coverage column 2 @20px, footer text @20px
+  on a column line: logo @20px, headline @20px, sentence @20px, button @20px, card fan column @20px, section heading @20px, footer text @20px
   off the grid: none
-  characters per line in long paragraphs: 43, 45, 46, 44, 43, 43, 58 (limit 65)
+  characters per line in long paragraphs: 43, 45, 46, 44, 43, 43, 37, 40, 37, 58 (limit 65)
 
 ## Colours and contrast
   Text on background: #15162b on #f6f6fb = 16.50:1 pass (needs 4.5:1)
@@ -46,10 +46,10 @@ Screenshots written to docs/screenshots/
   hero text (softest colour) lowest: 8.12:1
   next section text (softest colour) lowest: 6.44:1
 
-## Headline reveal: everything finished by 990ms; aria-label "Every course, checked.", 20 split letters hidden from screen readers
+## Headline reveal: everything finished by 990ms; aria-label "Every course, checked.", 13 split letters hidden from screen readers
 ## Keyboard: focus on "My roadmaps", ring = rgb(246, 246, 251) 0px 0px 0px 2px, rgb(86, 80, 228) 0px 0px
 ## Press: transform while held = matrix(0.97, 0, 0, 0.97, 0, 0) (0.97 = matrix(0.97, 0, 0, 0.97, ...))
-## Frame rate while scrolling (this laptop, headless Chrome): 58 fps
+## Frame rate while scrolling (this laptop, headless Chrome): 56 fps
 ## JavaScript off: headline still shows "Every course, checked."
 ## Touch: tapping the main button opened #/search
 ## Reduced motion: headline opacity at once = 1, card layer transform after scroll = none, rules shown as a list of 5

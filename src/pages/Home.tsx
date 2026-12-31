@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+
+// Below the fold, with the count-up animation library: loaded separately.
+const Coverage = lazy(() => import("../components/Coverage.tsx"));
 import type { Course } from "../../updater/types.ts";
 import { CardFan } from "../components/CardFan.tsx";
 import { HowItWorks } from "../components/HowItWorks.tsx";
 import { letterCount, RevealHeadline, STAGGER_MS, type Part } from "../components/RevealHeadline.tsx";
+import Aurora from "../components/rb/Aurora.tsx";
+import ClickSpark from "../components/rb/ClickSpark.tsx";
 import { loadCoursesByIds, loadUniMeta } from "../lib/data.ts";
 import { nf } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
@@ -55,6 +60,10 @@ export function Home() {
     <>
       <div className="stage-dark" ref={darkRef} aria-hidden="true" />
       <section className="hero" ref={heroRef} aria-labelledby="hero-h">
+        {/* Moving colour: React Bits Aurora (WebGL, pauses off screen, still when motion is reduced). */}
+        <div className="hero-aurora" aria-hidden="true">
+          <Aurora colorStops={["#5650e4", "#22d3ee", "#ec4899"]} amplitude={1.1} blend={0.55} height={0.5} layers={2} glow={0.7} opacity={0.85} speed={0.6} />
+        </div>
         {/* Back layer: the page's own column lines, moving slower than the content. */}
         <div className="hero-back" ref={backRef} aria-hidden="true">
           <div className="grid">
@@ -71,9 +80,11 @@ export function Home() {
               each university's official page, and every course shows when we last checked it.
             </p>
             <div className="hero-actions fade-in" style={afterHeadline(150)}>
-              <a className="btn" href={href.search()}>
-                Search universities <span className="arrow" aria-hidden="true">→</span>
-              </a>
+              <ClickSpark sparkColor={["#8f8cff", "#22d3ee", "#f472b6"]} sparkCount={10} sparkRadius={26} style={{ width: "auto", height: "auto", display: "inline-flex" }}>
+                <a className="btn btn-glow" href={href.search()}>
+                  Search universities <span className="arrow" aria-hidden="true">→</span>
+                </a>
+              </ClickSpark>
               <a className="link t-label" href="#how">
                 How checking works
               </a>
@@ -85,39 +96,10 @@ export function Home() {
         </div>
       </section>
       <HowItWorks />
-      <Coverage total={meta?.total} countries={meta?.countries} />
+      <Suspense fallback={<section className="grid section" style={{ minHeight: 420 }} />}>
+        <Coverage total={meta?.total} countries={meta?.countries} />
+      </Suspense>
     </>
   );
 }
 
-function Coverage({ total, countries }: { total?: number; countries?: number }) {
-  return (
-    <section className="grid section" aria-labelledby="cov-h">
-      <h2 id="cov-h" className="t-title section-head">
-        What's in here
-      </h2>
-      <dl className="coverage">
-        <div>
-          <dt className="t-label soft">Universities</dt>
-          <dd className="t-title">{total ? nf.format(total) : "—"}</dd>
-          <dd className="t-body soft measure">From the open Hipo domain list and Wikidata (Wikipedia's database), refreshed monthly.</dd>
-        </div>
-        <div>
-          <dt className="t-label soft">Countries</dt>
-          <dd className="t-title">{countries ?? "—"}</dd>
-          <dd className="t-body soft measure">Every university links to its official website and, where one exists, its Wikipedia article.</dd>
-        </div>
-        <div>
-          <dt className="t-label soft">Course details</dt>
-          <dd className="t-title">3 universities</dd>
-          <dd className="t-body soft measure">RMIT, ANU and the University of Auckland so far, read straight from their course pages. More are added one university at a time.</dd>
-        </div>
-      </dl>
-      <p className="span-all coverage-cta">
-        <a className="link" href={href.search()}>
-          Find a university <span className="arrow" aria-hidden="true">→</span>
-        </a>
-      </p>
-    </section>
-  );
-}

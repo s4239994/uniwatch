@@ -51,7 +51,7 @@ function links(html: string, base: string): { url: string; text: string }[] {
 }
 
 export async function discoverCourseUrls(website: string, fetcher: PoliteFetcher, opts: DiscoverOptions = {}): Promise<string[]> {
-  const maxUrls = opts.maxUrls ?? 40;
+  const maxUrls = opts.maxUrls ?? 400;
   const origin = new URL(website.startsWith("http") ? website : `https://${website}`);
   const found = new Set<string>();
   const add = (u: string) => {
@@ -65,7 +65,7 @@ export async function discoverCourseUrls(website: string, fetcher: PoliteFetcher
   if (!queue.length) queue.push(`${origin.origin}/sitemap.xml`);
   const seen = new Set<string>();
   let fetched = 0;
-  while (queue.length && fetched < (opts.maxSitemaps ?? 6) && found.size < maxUrls) {
+  while (queue.length && fetched < (opts.maxSitemaps ?? 12) && found.size < maxUrls) {
     const sm = queue.shift()!;
     if (seen.has(sm)) continue;
     seen.add(sm);
@@ -95,7 +95,7 @@ export async function discoverCourseUrls(website: string, fetcher: PoliteFetcher
       const menu = links(home.html, home.finalUrl)
         .filter((l) => sameSite(new URL(l.url), origin) && (MENU_HINT.test(l.text) || MENU_HINT.test(new URL(l.url).pathname)) && !NOT_COURSE.test(l.url))
         .map((l) => l.url);
-      const pages = [...new Set(menu)].slice(0, opts.maxMenuPages ?? 4);
+      const pages = [...new Set(menu)].slice(0, opts.maxMenuPages ?? 8);
       for (const p of pages) {
         if (found.size >= maxUrls || !(await fetcher.allowed(p))) continue;
         const r = await fetcher.fetchPage(p);
