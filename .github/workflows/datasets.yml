@@ -1,0 +1,31 @@
+name: University list
+# Monthly: rebuild the global university list if Hipo or Wikidata has a new release.
+# The commit it makes also keeps this repo active, so GitHub keeps running the schedules.
+on:
+  schedule:
+    - cron: "0 4 2 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/build-universities.ts
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain public/data/universities)" ]; then
+            git config user.name "uniwatch-bot"
+            git config user.email "uniwatch-bot@users.noreply.github.com"
+            git add public/data/universities
+            git commit -m "Monthly university list refresh"
+            git push
+          else
+            echo "No new release."
+          fi

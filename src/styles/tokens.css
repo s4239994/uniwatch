@@ -1,0 +1,60 @@
+/* Design tokens. Every size, space, colour and timing in the site comes from here. */
+:root {
+  /* Grid: 12 columns, 24px gap, 72px side margins (4 columns / 20px on phones) */
+  --cols: 12;
+  --gap: 24px;
+  --margin: 72px;
+  --max: 1584px;
+
+  /* Spacing scale: 4, 8, 16, 24, 48, 96 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 16px;
+  --s-4: 24px;
+  --s-5: 48px;
+  --s-6: 96px;
+
+  /* Type: display (headline), title (section heads), body, label */
+  --font: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-accent: "Instrument Serif", Georgia, serif; /* one accent word only */
+  --fs-display: clamp(3rem, 1.6rem + 6vw, 7rem);
+  --fs-title: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --fs-body: 1.0625rem;
+  --fs-label: 0.8125rem;
+  --lh-tight: 1.02;
+  --lh-title: 1.15;
+  --lh-body: 1.5;
+  --tracking-tight: -0.035em;
+  --measure: 46ch; /* about 65 characters of Inter */
+
+  /* Colour: one accent; neutrals tinted toward it (hue ~245) */
+  --accent: #5650e4;
+  --accent-hover: #4842cf;
+  --on-accent: #ffffff;
+  --bg: #f6f6fb;
+  --text: #15162b;
+  --text-soft: #555872;
+  --line: #d9dae8;
+  /* Dark end of the scroll fade (first screen only) */
+  --bg-dark: #0d0e1a;
+  --text-on-dark: #f1f2fa;
+  --text-soft-on-dark: #a4a7c2;
+  --line-on-dark: #2a2d45;
+  --accent-on-dark: #8f8cff;
+
+  /* Motion: one timing set everywhere */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-soft: 260ms;
+  --dur-reveal: 420ms;
+  --press-scale: 0.97;
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --cols: 4;
+    --gap: 16px;
+    --margin: 20px;
+  }
+}

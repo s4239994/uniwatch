@@ -1,0 +1,7 @@
+node_modules
+dist
+data-raw
+.env
+.env.local
+*.local
+updater/.cache

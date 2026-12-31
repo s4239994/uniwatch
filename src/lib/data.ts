@@ -1,0 +1,136 @@
+// Data access. Two modes:
+//  - static: JSON files built by the scripts (what runs before hosting is set up)
+//  - live:   Supabase (when VITE_SUPABASE_URL is set), filled by the server updater
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Alert, CheckLog, Course, HistoryEntry, ReviewItem } from "../../updater/types.ts";
+
+export type IndexRow = [id: string, name: string, cc: string, city: string, aka: string];
+
+export interface University {
+  id: string;
+  name: string;
+  aka?: string;
+  cc: string;
+  country: string;
+  city?: string;
+  website?: string;
+  domains: string[];
+  wikipedia?: string;
+  wikidata?: string;
+  founded?: number;
+  students?: number;
+  sources: string[];
+}
+
+export interface AdminSnapshot {
+  label: string;
+  courses: Course[];
+  reviews: ReviewItem[];
+  history: HistoryEntry[];
+  logs: CheckLog[];
+  alerts: Alert[];
+  monthlyLimitUsd: number;
+}
+
+const BASE = import.meta.env.BASE_URL;
+const url = (p: string) => `${BASE}data/${p}`;
+const cache = new Map<string, Promise<unknown>>();
+function getJson<T>(p: string): Promise<T> {
+  if (!cache.has(p))
+    cache.set(
+      p,
+      fetch(url(p)).then((r) => {
+        if (!r.ok) throw new Error(`Could not load ${p} (${r.status})`);
+        return r.json();
+      }),
+    );
+  return cache.get(p) as Promise<T>;
+}
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export const supabase: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+export const MODE: "live" | "static" = supabase ? "live" : "static";
+
+// ---------- Universities (always static files, rebuilt monthly) ----------
+export const loadIndex = () => getJson<IndexRow[]>("universities/index.json");
+export const loadCountries = () => getJson<Record<string, { name: string; count: number }>>("universities/countries.json");
+export const loadUniMeta = () => getJson<{ total: number; countries: number; builtAt: string }>("universities/meta.json");
+
+export async function loadUniversity(id: string): Promise<University | null> {
+  const row = (await loadIndex()).find((r) => r[0] === id);
+  if (!row) return null;
+  const list = await getJson<University[]>(`universities/by-country/${row[2]}.json`);
+  return list.find((u) => u.id === id) ?? null;
+}
+
+// ---------- Courses ----------
+function rowToCourse(r: Record<string, unknown>): Course {
+  return {
+    id: r.id as string,
+    universityId: r.university_id as string,
+    universityName: r.university_name as string,
+    url: r.url as string,
+    studyArea: r.study_area as string,
+    level: r.level as string,
+    facts: r.facts as Course["facts"],
+    status: r.status as Course["status"],
+    popular: r.popular as boolean,
+    contentHash: null,
+    lastCheckedAt: r.last_checked_at as string | null,
+    lastChangedAt: r.last_changed_at as string | null,
+    failCount: r.fail_count as number,
+    retryAt: r.retry_at as string | null,
+    flagged: r.flagged as boolean,
+    similar: (r.similar as string[] | null) ?? undefined,
+  };
+}
+
+export async function loadCourses(): Promise<Course[]> {
+  if (supabase) {
+    const { data, error } = await supabase.from("courses_public").select("*");
+    if (error) throw error;
+    return (data ?? []).map(rowToCourse);
+  }
+  return getJson<Course[]>("courses.json");
+}
+
+export async function loadCourse(id: string): Promise<Course | null> {
+  return (await loadCourses()).find((c) => c.id === id) ?? null;
+}
+
+/**
+ * A student opened a course. Counts the view (popularity drives the weekly schedule)
+ * and asks for a background recheck when the saved version is older than 30 days.
+ */
+export async function courseOpened(id: string, stale: boolean): Promise<"queued" | "not-connected" | "none"> {
+  if (!supabase) return stale ? "not-connected" : "none";
+  const { error } = await supabase.rpc("course_opened", { p_course_id: id, p_stale: stale });
+  if (error) console.warn(error.message);
+  return stale ? "queued" : "none";
+}
+
+// ---------- Admin ----------
+export async function loadAdminSnapshot(): Promise<AdminSnapshot> {
+  if (supabase) {
+    const [courses, reviews, history, logs, alerts, settings] = await Promise.all([
+      loadCourses(),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.from("history").select("*").order("at", { ascending: false }).limit(300),
+      supabase.from("check_logs").select("*").gte("at", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString()),
+      supabase.from("alerts").select("*").order("at", { ascending: false }).limit(50),
+      supabase.from("settings").select("*").eq("key", "monthly_limit_usd").maybeSingle(),
+    ]);
+    for (const r of [reviews, history, logs, alerts]) if (r.error) throw r.error;
+    return {
+      label: "Live data",
+      courses,
+      reviews: (reviews.data ?? []).map((r) => ({ id: r.id, courseId: r.course_id, changes: r.changes, reason: r.reason, createdAt: r.created_at, resolvedAt: r.resolved_at, resolution: r.resolution })),
+      history: (history.data ?? []).map((h) => ({ id: h.id, courseId: h.course_id, field: h.field, oldValue: h.old_value, newValue: h.new_value, at: h.at, source: h.source, method: h.method, undoneBy: h.undone_by })),
+      logs: (logs.data ?? []).map((l) => ({ id: l.id, courseId: l.course_id, at: l.at, outcome: l.outcome, detail: l.detail, costUsd: Number(l.cost_usd) })),
+      alerts: alerts.data ?? [],
+      monthlyLimitUsd: Number(settings.data?.value ?? 5),
+    };
+  }
+  return getJson<AdminSnapshot>("test-run.json");
+}

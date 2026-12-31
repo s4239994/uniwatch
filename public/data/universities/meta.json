@@ -1,0 +1,20 @@
+{
+  "builtAt": "2026-12-31T11:14:50.910Z",
+  "total": 24904,
+  "countries": 218,
+  "withWikipedia": 12777,
+  "sources": {
+    "hipo": {
+      "url": "https://github.com/Hipo/university-domains-list",
+      "sha": "94335f0f991e4e5ec75afc73dbf206536d598ee7",
+      "count": 10281,
+      "licence": "MIT"
+    },
+    "wikidata": {
+      "url": "https://query.wikidata.org/",
+      "month": "2026-12",
+      "count": 24217,
+      "licence": "CC0"
+    }
+  }
+}
