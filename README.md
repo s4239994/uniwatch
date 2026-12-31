@@ -8,6 +8,12 @@ I read the docs so you don't have to: this one reads the universities' pages, tw
 
 - **Every university:** a searchable list built from the open [Hipo university-domains-list](https://github.com/Hipo/university-domains-list) (official websites) and [Wikidata](https://www.wikidata.org/), Wikipedia's database (founding year, students, city, Wikipedia link). The list is rebuilt monthly.
 - **Course details:** read from official pages. Currently RMIT (60 bachelor degrees), ANU and the University of Auckland. Each university gets an exact parser, or is read by [OpenCode](https://opencode.ai) (open source) with its free models. OpenCode only runs when a page changes, so either way the checks cost $0.
+- **Worldwide import, step by step:** each day the discovery job visits the next 300 universities, biggest first. It reads their sitemaps and menus, following robots.txt, and queues pages that look like degree pages. Each hour the updater imports a batch, reading each page in the cheapest way available:
+  - the university's exact parser, where one exists
+  - the page's own structured data (schema.org JSON-LD)
+  - OpenCode free models
+
+  Every page is read twice. Pages that aren't about one degree, or have too few facts, are rejected. Fees, scores, subjects and deadlines are kept only where both reads agree, and AI-read courses tell students to confirm details on the official page.
 - **Automatic updates with rules:**
   - unchanged pages cost nothing
   - small edits publish automatically
