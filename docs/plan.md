@@ -45,20 +45,20 @@ Site rules: the crawler obeys robots.txt (Allow, Disallow and Crawl-delay), make
 |---|---|---|
 | GitHub Pages and Actions | $0 | Free for public repos |
 | Supabase | $0 | Free tier: 500 MB (we use under 50 MB). Free projects pause after a week with no activity, but the hourly job prevents that. Pro is $25/month if you want daily backups. |
-| AI reads | $0 | These three universities use exact parsers, so no AI is needed |
+| AI reads | $0 | These three use exact parsers; other universities use OpenCode's free models |
 | **Total** | **$0/month** | |
 
-AI only costs money when universities without a parser are added. It runs only on pages whose content changed. Each AI read costs about:
+### Universities without a parser: OpenCode, $0
 
-- $0.066 on Claude Opus 5.5 (the default)
-- $0.0017 on Claude Haiku 5.5 (set the variable `UPDATER_AI_MODEL=claude-haiku-5-5`)
+Pages from universities without a parser are read by **OpenCode** (open source), using its free models. OpenCode runs on the GitHub Action server, not your laptop, and only reads pages whose content changed.
 
-| Courses on AI-read universities | Opus 5.5 / month | Haiku 5.5 / month |
-|---|---|---|
-| 1,000 | about $21 | about $0.55 |
-| 10,000 | about $210 | about $5.50 |
-
-These figures assume about 25% of pages change each month, plus second reads for important changes.
+- **Tested** on a real University of Canterbury page: about 25 seconds per read, $0. All five fee figures it returned appear word for word on the page.
+- **Free models reword answers each time**, so AI reads are compared by meaning: the same amounts and years, the same scores, the same dates, and mostly the same words.
+- **Caveats:**
+  - Free models can be renamed, rate-limited or withdrawn. The updater tries three in turn. If all fail, the read counts as a failed check: the old data is kept and the page is retried.
+  - Providers of free models may log what they receive. Only public course-page text is sent.
+  - A run can do about 100 AI reads per hour, which is plenty with weekly and monthly checks.
+- **Optional paid reader:** set `UPDATER_AI=claude` and add an `ANTHROPIC_API_KEY` secret. That costs about $0.066 per read on Claude Opus 5.5, so about $21/month for 1,000 such courses, and the monthly limit stops it.
 
 ## Your jobs
 
