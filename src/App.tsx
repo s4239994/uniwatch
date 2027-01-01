@@ -6,6 +6,7 @@ import { getRoadmaps, roadmapsWithChanges } from "./lib/roadmaps.ts";
 import { href, useRoute } from "./lib/router.ts";
 import { Course } from "./pages/Course.tsx";
 import { Home } from "./pages/Home.tsx";
+import { Planner } from "./pages/Planner.tsx";
 import { Saved } from "./pages/Saved.tsx";
 import { Search } from "./pages/Search.tsx";
 import { University } from "./pages/University.tsx";
@@ -42,6 +43,7 @@ export function App() {
       {route.name === "uni" && <University id={route.id} />}
       {route.name === "course" && <Course id={route.id} />}
       {route.name === "saved" && <Saved />}
+      {route.name === "planner" && <Planner key={route.plan} planCode={route.plan} />}
       {route.name === "admin" && (
         <Suspense fallback={<main className="grid page"><p className="span-all soft">Loading…</p></main>}>
           <Admin />

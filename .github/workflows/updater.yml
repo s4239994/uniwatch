@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write
 concurrency:
   group: updater
   cancel-in-progress: false
@@ -42,3 +43,20 @@ jobs:
           SHARDS: 4
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # GitHub skips many scheduled runs on busy days, so while pages are still waiting to be
+  # imported, each run starts the next one. It stops by itself when the queue is empty.
+  next:
+    needs: check
+    if: always() && vars.UPDATER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the next run if pages are waiting
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          ANON: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          pending=$(curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/coverage" -H "apikey: $ANON" -H "Content-Type: application/json" -d '{}' | grep -o '"pending" *: *[0-9]*' | grep -o '[0-9]*$')
+          echo "pending: ${pending:-0}"
+          if [ "${pending:-0}" -gt 0 ]; then gh workflow run updater.yml -R "$GITHUB_REPOSITORY"; fi

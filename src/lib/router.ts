@@ -6,6 +6,7 @@ export type Route =
   | { name: "uni"; id: string }
   | { name: "course"; id: string }
   | { name: "saved" }
+  | { name: "planner"; plan: string }
   | { name: "admin" };
 
 export function parseHash(hash: string): Route {
@@ -16,6 +17,7 @@ export function parseHash(hash: string): Route {
   if (a === "uni" && b) return { name: "uni", id: b };
   if (a === "course" && b) return { name: "course", id: b };
   if (a === "saved") return { name: "saved" };
+  if (a === "planner") return { name: "planner", plan: params.get("plan") ?? "" };
   if (a === "admin") return { name: "admin" };
   return { name: "home" };
 }
@@ -26,6 +28,7 @@ export const href = {
   uni: (id: string) => `#/uni/${encodeURIComponent(id)}`,
   course: (id: string) => `#/course/${encodeURIComponent(id)}`,
   saved: () => "#/saved",
+  planner: (plan = "") => `#/planner${plan ? "?plan=" + encodeURIComponent(plan) : ""}`,
   admin: () => "#/admin",
 };
 

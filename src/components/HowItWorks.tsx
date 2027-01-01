@@ -1,7 +1,7 @@
 // Pinned for one screen of scrolling while the five update rules step through.
 // With reduced motion it is a plain list.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { fade, prefersReducedMotion, subscribe } from "../lib/scene.ts";
+import { prefersReducedMotion, subscribe } from "../lib/scene.ts";
 
 const STEPS = [
   { c: "#10b981", k: "Nothing changed", t: "We compare the page first", d: "If the official page is the same as last time, only the last-checked date moves. Nothing else runs." },
@@ -23,12 +23,6 @@ export function HowItWorks() {
       const el = outer.current;
       if (!el) return;
       const top = el.offsetTop;
-      // Fade the content in as the background finishes turning light.
-      const hero = document.querySelector<HTMLElement>(".hero");
-      if (hero && inner.current) {
-        const p = Math.min(1, Math.max(0, y / (hero.offsetHeight * 0.9)));
-        inner.current.style.opacity = String(fade.nextText(p));
-      }
       const q = (y - top) / Math.max(1, el.offsetHeight - vh);
       const s = Math.min(STEPS.length - 1, Math.max(0, Math.floor(q * STEPS.length)));
       setStep((prev) => (prev === s ? prev : s));
@@ -39,7 +33,7 @@ export function HowItWorks() {
     return (
       <section className="grid section" id="how" aria-labelledby="how-h">
         <h2 id="how-h" className="t-title section-head">
-          How checking works
+          How we keep course data current
         </h2>
         <ol className="how-list span-all">
           {STEPS.map((s) => (
@@ -59,7 +53,7 @@ export function HowItWorks() {
         <div className="grid how-grid" ref={inner}>
           <div className="how-side">
             <h2 id="how-h" className="t-title">
-              How checking works
+              How we keep course data current
             </h2>
             <ol className="how-steps t-label" aria-label="Rules">
               {STEPS.map((s, i) => (

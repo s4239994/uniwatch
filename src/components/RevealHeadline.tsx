@@ -9,7 +9,7 @@ export interface Part {
   accent?: boolean;
 }
 
-export const STAGGER_MS = 30;
+export const STAGGER_MS = 25;
 export const ACCENT_COLORS = ["#8f8cff", "#22d3ee", "#f472b6", "#8f8cff"];
 let played = false;
 

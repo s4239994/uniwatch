@@ -5,31 +5,33 @@ Screenshots written to docs/screenshots/
 
 ## Typography after (first screen, 1440px)
   family Instrument Serif: 2
-  family Inter Variable: 41
-  size 112px: 15
-  size 13px: 21
+  family Inter Variable: 57
+  size 112px: 30
+  size 13px: 22
   size 17px: 7
-  weight 400: 24
-  weight 600: 19
+  weight 400: 25
+  weight 600: 34
 ## Typography after (all pages)
   family Instrument Serif: 2
-  family Inter Variable: 650
-  size 112px: 15
-  size 13px: 367
-  size 17px: 254
-  size 40px: 16
-  weight 400: 435
-  weight 600: 217
+  family Inter Variable: 741
+  size 10.8333px: 5
+  size 112px: 30
+  size 13px: 408
+  size 17px: 273
+  size 19.89px: 4
+  size 40px: 23
+  weight 400: 477
+  weight 600: 266
 
 ## Grid 1440px: 12 columns, 24px gap, left margin 72px
   on a column line: logo @72px, headline @72px, sentence @72px, button @72px, card fan column @842px, section heading @72px, footer text @72px
   off the grid: none
-  characters per line in long paragraphs: 61, 63, 64, 62, 60, 61, 45, 49, 46, 63 (limit 65)
+  characters per line in long paragraphs: 61, 32, 33, 33, 32, 62, 63, 64, 62, 60, 61, 45, 49, 45, 59, 63 (limit 65)
 
 ## Grid 390px: 4 columns, 16px gap, left margin 20px
   on a column line: logo @20px, headline @20px, sentence @20px, button @20px, card fan column @20px, section heading @20px, footer text @20px
   off the grid: none
-  characters per line in long paragraphs: 43, 45, 46, 44, 43, 43, 37, 40, 37, 58 (limit 65)
+  characters per line in long paragraphs: 43, 37, 38, 38, 37, 57, 45, 46, 44, 43, 43, 37, 40, 37, 36, 58 (limit 65)
 
 ## Colours and contrast
   Text on background: #15162b on #f6f6fb = 16.50:1 pass (needs 4.5:1)
@@ -46,11 +48,11 @@ Screenshots written to docs/screenshots/
   hero text (softest colour) lowest: 8.12:1
   next section text (softest colour) lowest: 6.44:1
 
-## Headline reveal: everything finished by 990ms; aria-label "Every course, checked.", 13 split letters hidden from screen readers
-## Keyboard: focus on "My roadmaps", ring = rgb(246, 246, 251) 0px 0px 0px 2px, rgb(86, 80, 228) 0px 0px
+## Headline reveal: everything finished by 1195ms; aria-label "Plan your degree around what you love.", 28 split letters hidden from screen readers
+## Keyboard: focus on "Universities", ring = rgb(246, 246, 251) 0px 0px 0px 2px, rgb(86, 80, 228) 0px 0px
 ## Press: transform while held = matrix(0.97, 0, 0, 0.97, 0, 0) (0.97 = matrix(0.97, 0, 0, 0.97, ...))
-## Frame rate while scrolling (this laptop, headless Chrome): 56 fps
-## JavaScript off: headline still shows "Every course, checked."
-## Touch: tapping the main button opened #/search
+## Frame rate while scrolling (this laptop, headless Chrome): 60 fps
+## JavaScript off: headline still shows "Plan your degree around what you love."
+## Touch: tapping the main button opened #/planner
 ## Reduced motion: headline opacity at once = 1, card layer transform after scroll = none, rules shown as a list of 5
 ```

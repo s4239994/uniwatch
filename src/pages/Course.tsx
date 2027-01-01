@@ -6,6 +6,7 @@ import { CRITICAL_FIELDS, FACT_FIELDS, FIELD_LABELS, type Course as C } from "..
 import { AsyncButton } from "../components/AsyncButton.tsx";
 import { courseOpened, loadCourse, loadCoursesByIds, MODE } from "../lib/data.ts";
 import { fmtDate } from "../lib/format.ts";
+import { planForCourseUrl, type PlanSummary } from "../lib/plans.ts";
 import { isSaved, storeRoadmap } from "../lib/roadmaps.ts";
 import { href } from "../lib/router.ts";
 
@@ -56,6 +57,7 @@ export function Course({ id }: { id: string }) {
   const [course, setCourse] = useState<C | null | undefined>(undefined);
   const [similar, setSimilar] = useState<C[]>([]);
   const [recheck, setRecheck] = useState<"queued" | "not-connected" | "none">("none");
+  const [studyPlan, setStudyPlan] = useState<PlanSummary | null>(null);
 
   useEffect(() => {
     setCourse(undefined);
@@ -63,6 +65,7 @@ export function Course({ id }: { id: string }) {
       .then((c) => {
         setCourse(c);
         if (c?.similar?.length) loadCoursesByIds(c.similar).then(setSimilar).catch(() => {});
+        if (c) planForCourseUrl(c.url).then(setStudyPlan);
       })
       .catch(() => setCourse(null));
   }, [id]);
@@ -117,6 +120,17 @@ export function Course({ id }: { id: string }) {
         </p>
       )}
 
+      {studyPlan && (
+        <div className="plan-callout span-all">
+          <div>
+            <p className="t-strong">Full study plan available: {studyPlan.totalCp} credit points over {studyPlan.years} years</p>
+            <p className="t-label soft">Rate your passions and coding preference, and get a credit-checked, semester-by-semester subject plan from the official curriculum.</p>
+          </div>
+          <a className="btn btn-glow" href={href.planner(studyPlan.planCode)}>
+            Plan my subjects <span className="arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
       {course.facts.description && <p className="t-body measure course-desc">{course.facts.description}</p>}
 
       <dl className="course-facts span-all">

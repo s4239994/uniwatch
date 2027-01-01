@@ -9,6 +9,9 @@ export function Nav({ route, dark }: { route: Route; dark: boolean }) {
         Uniwatch
       </a>
       <nav className="nav-links t-label" aria-label="Main">
+        <a href={href.planner()} aria-current={cur("planner")}>
+          Pathway planner
+        </a>
         <a href={href.search()} aria-current={cur("search")}>
           Universities
         </a>
