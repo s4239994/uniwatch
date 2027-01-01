@@ -69,7 +69,8 @@ function stage(title: string): number {
 }
 
 interface Picked {
-  items: { s: SubjectScore; category: Category; stream?: string }[];
+  /** year = the year of the rule a subject was chosen for (choice blocks). */
+  items: { s: SubjectScore; category: Category; stream?: string; year?: number }[];
   z: number;
 }
 
@@ -162,14 +163,14 @@ export function planRoadmaps(plan: ProgramPlan, pathwayScores: PathwayScore[], c
     const used = new Set([...coreCodes, ...picked.items.map((i) => i.s.subject.code)]);
     const chosen: Picked["items"] = [];
     let choiceOk = true;
-    for (const { block } of choiceBlocks) {
+    for (const { block, year } of choiceBlocks) {
       const best = bestExact(block.subjects!.filter((s) => !used.has(s.code)).map((s) => scored.get(s.code)!), block.cp);
       if (!best) {
         choiceOk = false;
         continue;
       }
       best.forEach((b) => used.add(b.subject.code));
-      chosen.push(...best.map((s) => ({ s, category: "choice" as Category, stream: "Choice" })));
+      chosen.push(...best.map((s) => ({ s, category: "choice" as Category, stream: "Choice", year })));
     }
     return schedule(plan, combo, fixed, chosen, picked, comboCpByYear, choiceBlocks, choiceOk);
   });
@@ -206,7 +207,7 @@ function schedule(
 
   const items = [
     ...fixed.map((f) => ({ ...f, year: yearOf.get(f.s.subject.code) ?? 1 })),
-    ...chosen.map((f) => ({ ...f, year: yearOf.get(f.s.subject.code) ?? plan.years })),
+    ...chosen.map((f) => ({ ...f, year: f.year ?? yearOf.get(f.s.subject.code) ?? plan.years })),
     ...combo.map((f, i) => ({ ...f, year: comboYear[i] })),
   ];
 

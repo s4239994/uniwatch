@@ -116,6 +116,38 @@ export async function loadCourse(id: string): Promise<Course | null> {
   return (await loadCoursesByIds([id]))[0] ?? null;
 }
 
+/** Courses whose title contains the search words (any university). */
+export async function searchCourses(q: string, limit = 20): Promise<Course[]> {
+  const supabase = await db();
+  const term = q.trim();
+  if (term.length < 2) return [];
+  if (supabase) {
+    const { data, error } = await supabase.from("courses_public").select("*").ilike("facts->>title", `%${term}%`).limit(limit);
+    if (error) throw error;
+    return (data ?? []).map(rowToCourse);
+  }
+  const t = term.toLowerCase();
+  return (await staticCourses()).filter((c) => `${c.facts.title} ${c.universityName}`.toLowerCase().includes(t)).slice(0, limit);
+}
+
+/** Real courses whose titles match any of the given words, for pathway course matches. */
+export async function matchCourses(words: string[], limit = 8): Promise<Course[]> {
+  const supabase = await db();
+  if (!words.length) return [];
+  if (supabase) {
+    const filter = words.map((w) => `facts->>title.ilike.*${w.replace(/[,()*]/g, " ")}*`).join(",");
+    const { data, error } = await supabase.from("courses_public").select("*").or(filter).neq("status", "closed").limit(limit * 3);
+    if (error) throw error;
+    const rows = (data ?? []).map(rowToCourse);
+    // One course per university first, so the list shows a spread of places.
+    const seen = new Set<string>();
+    const spread = rows.filter((c) => (seen.has(c.universityId) ? false : (seen.add(c.universityId), true)));
+    return [...spread, ...rows.filter((c) => !spread.includes(c))].slice(0, limit);
+  }
+  const res = words.map((w) => new RegExp(w, "i"));
+  return (await staticCourses()).filter((c) => res.some((r) => r.test(c.facts.title))).slice(0, limit);
+}
+
 export async function loadCoursesForUni(universityId: string): Promise<Course[]> {
   const supabase = await db();
   if (supabase) {

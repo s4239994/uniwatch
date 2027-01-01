@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scorePathways, weightedScore } from "../curriculum/mcda.ts";
 import { planRoadmaps } from "../curriculum/optimizer.ts";
-import { PATHWAYS } from "../curriculum/pathways.ts";
+import { COMPUTING, PATHWAYS, pathwaysFor } from "../curriculum/pathways.ts";
 import { parseRmitPlan } from "../curriculum/rmitPlan.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +25,9 @@ describe("MCDA (framework section 5)", () => {
     expect(assurance.ratings.coding).toBe(9.5);
     expect(assurance.score).toBeGreaterThan(ai.score);
     expect(scores[0].pathway.id).toBe("CP-05");
-    expect(PATHWAYS).toHaveLength(12);
+    expect(COMPUTING).toHaveLength(12);
+    expect(new Set(PATHWAYS.map((p) => p.id)).size).toBe(PATHWAYS.length);
+    expect(pathwaysFor("Health & Medicine").length).toBeGreaterThanOrEqual(6);
   });
 });
 

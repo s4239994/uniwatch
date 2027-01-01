@@ -43,7 +43,7 @@ export function App() {
       {route.name === "uni" && <University id={route.id} />}
       {route.name === "course" && <Course id={route.id} />}
       {route.name === "saved" && <Saved />}
-      {route.name === "planner" && <Planner key={route.plan} planCode={route.plan} />}
+      {route.name === "planner" && <Planner key={route.plan + route.course + route.field} planCode={route.plan} courseId={route.course} field={route.field} />}
       {route.name === "admin" && (
         <Suspense fallback={<main className="grid page"><p className="span-all soft">Loading…</p></main>}>
           <Admin />

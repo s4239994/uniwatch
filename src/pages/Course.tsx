@@ -126,7 +126,7 @@ export function Course({ id }: { id: string }) {
             <p className="t-strong">Full study plan available: {studyPlan.totalCp} credit points over {studyPlan.years} years</p>
             <p className="t-label soft">Rate your passions and coding preference, and get a credit-checked, semester-by-semester subject plan from the official curriculum.</p>
           </div>
-          <a className="btn btn-glow" href={href.planner(studyPlan.planCode)}>
+          <a className="btn btn-glow" href={href.planner({ plan: studyPlan.planCode, course: course.id })}>
             Plan my subjects <span className="arrow" aria-hidden="true">→</span>
           </a>
         </div>

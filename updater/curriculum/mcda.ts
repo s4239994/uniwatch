@@ -40,8 +40,9 @@ export function weightedScore(ratings: Ratings, weights: Weights = DEFAULT_WEIGH
   return { score: Math.round(score * 100) / 100, contributions };
 }
 
-export function scorePathways(input: StudentInput): PathwayScore[] {
-  return PATHWAYS.map((p) => {
+/** Score a set of pathways (by default every field); unrated pathways count as low interest. */
+export function scorePathways(input: StudentInput, pathways: Pathway[] = PATHWAYS): PathwayScore[] {
+  return pathways.map((p) => {
     const own = input.ratings[p.id] ?? {};
     const ratings: Ratings = {
       passion: own.passion ?? 0,
