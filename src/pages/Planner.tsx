@@ -1,5 +1,5 @@
 // The pathway planner, for any course at any university.
-// Framework: JAE Strategic Academic Pathway Planning (passion + aptitude questionnaire ->
+// Framework: strategic academic pathway planning (passion + aptitude questionnaire ->
 // MCDA pathway scores -> weighted subject selection with credit validation -> roadmap).
 // Courses with an extracted study plan get the full credit-checked subject roadmap;
 // every other course gets pathway scores, matching courses and a semester framework.

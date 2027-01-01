@@ -1,5 +1,5 @@
 // Career pathways for every field of study, scored with the MCDA of the
-// "Strategic Academic Pathway Planning" framework (JAE, R2, Dec 2026).
+// strategic academic pathway planning framework.
 // Computing uses the framework's own 12 pathways (TBL-03). Other fields apply the
 // same logic with their own pathways; their "coding intensity" criterion becomes the
 // field's technical/quantitative intensity. Employment and higher-study ratings are

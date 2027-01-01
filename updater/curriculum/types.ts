@@ -1,4 +1,4 @@
-// Curriculum data model (D01 "curriculum master database" in the JAE pathway framework).
+// Curriculum data model (D01 "curriculum master database" in the pathway planning framework).
 
 export interface Subject {
   code: string;
