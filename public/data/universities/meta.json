@@ -1,8 +1,8 @@
 {
-  "builtAt": "2026-12-31T11:14:50.910Z",
-  "total": 24904,
+  "builtAt": "2027-01-02T11:15:29.715Z",
+  "total": 24168,
   "countries": 218,
-  "withWikipedia": 12777,
+  "withWikipedia": 12773,
   "sources": {
     "hipo": {
       "url": "https://github.com/Hipo/university-domains-list",
@@ -12,8 +12,8 @@
     },
     "wikidata": {
       "url": "https://query.wikidata.org/",
-      "month": "2026-12",
-      "count": 24217,
+      "month": "2027-01",
+      "count": 22633,
       "licence": "CC0"
     }
   }
